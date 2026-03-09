@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>MULTI-GCS HANDOVER SIMULATOR</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+/* SETUP SCREEN */
+    #setupScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: linear-gradient(145deg, #dde8f4 0%, #eef3f9 60%, #e2edf8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+    }
+
+    .setup-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      border: 1px solid #c8d8ea;
+      border-radius: 8px;
+      padding: 10px 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+    }
+
+    .setup-badge-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2266cc;
+      box-shadow: 0 0 8px #2266cc88;
+    }
+
+    .setup-badge-text {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: #0e1e30;
+      text-transform: uppercase;
+    }
+
+    .setup-heading {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #0a1a2e;
+      text-align: center;
+    }
+
+    .setup-sub {
+      font-size: 13px;
+      color: #6888a8;
+      letter-spacing: 1.5px;
+      text-align: center;
+      margin-top: -16px;
+    }
+
+    .setup-cards {
+      display: flex;
+      gap: 24px;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .setup-card {
+      flex: 1;
+      background: white;
+      border: 2px solid #d4e0ec;
+      border-radius: 14px;
+      padding: 28px 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07);
+      transition: all 0.18s;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setup-card:hover {
+      border-color: #2266cc;
+      box-shadow: 0 8px 32px rgba(34, 102, 204, 0.15);
+      transform: translateY(-3px);
+    }
+
+    .sc-icon {
+      font-size: 36px;
+      line-height: 1;
+    }
+
+    .sc-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #0a1e36;
+      text-transform: uppercase;
+    }
+
+    .sc-desc {
+      font-size: 12px;
+      color: #5878a0;
+      line-height: 1.7;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+
+    .sc-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .sc-features li {
+      font-size: 12px;
+      color: #3a5878;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+
+    .sc-features li::before {
+      content: '▸';
+      color: #2266cc;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .sc-btn {
+      margin-top: auto;
+      padding: 11px 0;
+      background: #2266cc;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .sc-btn:hover {
+      background: #1a55aa;
+    }
+
+    .setup-footer {
+      font-size: 11px;
+      color: #8aa8c8;
+      letter-spacing: 1.5px;
+      text-align: center;
+    }
+
+    /* MISSION WRAP */
+    #missionWrap {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: row;
+    }
+
+    #missionWrap.active {
+      display: flex;
+    }
+
+    #mapWrap {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #mapCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    /* Map header */
+    #mapHeader {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #c8d8e8;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 18px;
+      z-index: 10;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+    }
+
+    .hdr-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2266cc;
+      box-shadow: 0 0 8px #2266cc88;
+    }
+
+    .hdr-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #0e1e30;
+      text-transform: uppercase;
+    }
+
+    .hdr-sep {
+      color: #a8c0d8;
+      font-size: 14px;
+    }
+
+    .hdr-sub {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #6888a8;
+    }
+
+    .hdr-time {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0e2a48;
+      background: #eaf2fc;
+      padding: 4px 12px;
+      border-radius: 4px;
+      border: 1px solid #b8d0e8;
+    }
+
+    /* Map toolbar */
+    #mapToolbar {
+      position: absolute;
+      top: 58px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      z-index: 9;
+    }
+
+    .tbtn {
+      padding: 7px 13px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #c0d0e0;
+      border-radius: 6px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #3a5878;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      transition: all 0.12s;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .tbtn:hover {
+      background: white;
+      border-color: #7aaad0;
+      color: #1a4870;
+    }
+
+    .tbtn.active {
+      background: #2266cc;
+      border-color: #2266cc;
+      color: white;
+    }
+
+    .tbtn.danger {
+      border-color: #cc4422;
+      color: #cc4422;
+    }
+
+    .tbtn.danger:hover {
+      background: #cc4422;
+      color: white;
+    }
+
+    .tbtn-info {
+      padding: 7px 13px;
+      background: rgba(240, 248, 255, 0.95);
+      border: 1px solid #c0d0e0;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #4878a0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Route mode indicator */
+    #routeIndicator {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(34, 102, 204, 0.92);
+      color: white;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      display: none;
+      z-index: 9;
+      box-shadow: 0 2px 12px rgba(34, 102, 204, 0.35);
+      pointer-events: none;
+    }
+
+    #routeIndicator.vis {
+      display: block;
+    }
+
+    /* CONSOLE */
+    #console {
+      width: 310px;
+      flex-shrink: 0;
+      background: #fff;
+      border-left: 1px solid #c8d4e0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: -3px 0 16px rgba(0, 0, 0, 0.07);
+    }
+
+    .con-hdr {
+      background: linear-gradient(135deg, #1a2e48, #0c1a2c);
+      padding: 15px 16px 11px;
+      flex-shrink: 0;
+    }
+
+    .con-hdr-t {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #80b8d8;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .con-hdr-t::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3a9acc;
+      box-shadow: 0 0 8px #3a9acc;
+    }
+
+    .con-hdr-s {
+      font-size: 9px;
+      color: #3a6080;
+      letter-spacing: 1.5px;
+      margin-top: 5px;
+    }
+
+    .con-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 15px;
+      background: #f9fbfd;
+    }
+
+    .con-body::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .con-body::-webkit-scrollbar-thumb {
+      background: #c0d0e0;
+      border-radius: 2px;
+    }
+
+    .sec {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: #6888a8;
+      border-bottom: 1px solid #dde8f0;
+      padding-bottom: 6px;
+      margin: 0 0 11px;
+      text-transform: uppercase;
+    }
+
+    .sr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .sk {
+      font-size: 11px;
+      color: #7090b0;
+      letter-spacing: 0.3px;
+    }
+
+    .sv {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .c-none {
+      color: #a0b4c4;
+    }
+
+    .c-strong {
+      color: #0a8840;
+    }
+
+    .c-good {
+      color: #1a8020;
+    }
+
+    .c-deg {
+      color: #9a7010;
+    }
+
+    .c-weak {
+      color: #9a4010;
+    }
+
+    .c-lost {
+      color: #981818;
+    }
+
+    .c-pgcs {
+      color: #2266cc;
+    }
+
+    .c-ma {
+      color: #c06010;
+    }
+
+    .c-mb {
+      color: #8820aa;
+    }
+
+    .c-mc {
+      color: #0a9050;
+    }
+
+    .c-ship {
+      color: #0880a0;
+    }
+
+    .c-active {
+      color: #0a8040;
+    }
+
+    .dv {
+      border-top: 1px solid #e0eaf4;
+      margin: 11px 0;
+    }
+
+    #alertBox {
+      display: none;
+      border: 1px solid #d09010;
+      background: #fffbee;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: #906008;
+      letter-spacing: 0.5px;
+      line-height: 1.9;
+      text-align: center;
+      margin: 6px 0 11px;
+      white-space: pre-line;
+    }
+
+    #alertBox.vis {
+      display: block;
+    }
+
+    #hovStepPanel {
+      margin: 4px 0;
+    }
+
+    .hov-step {
+      border: 1px solid #c0d0e0;
+      border-radius: 6px;
+      background: #f8fafc;
+      padding: 9px 11px;
+      margin: 5px 0;
+    }
+
+    .hov-step-hdr {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #8090a8;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .hov-step-lbl {
+      font-size: 10px;
+      color: #406080;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+
+    .hov-step.tx {
+      border-color: #c06010;
+      background: #fff9f4;
+    }
+
+    .hov-step.rx {
+      border-color: #0a9050;
+      background: #f2fbf5;
+    }
+
+    .hov-step.tx .hov-step-hdr {
+      color: #c06010;
+    }
+
+    .hov-step.rx .hov-step-hdr {
+      color: #0a9050;
+    }
+
+    .btn-step {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: none;
+      transition: all 0.12s;
+    }
+
+    .btn-step.tx {
+      background: #c06010;
+      color: white;
+    }
+
+    .btn-step.rx {
+      background: #0a9050;
+      color: white;
+    }
+
+    .btn-step:hover {
+      opacity: 0.85;
+    }
+
+    #lfReacqPanel {
+      margin: 4px 0;
+    }
+
+    .lf-reacq {
+      border: 1.5px solid #1a6090;
+      border-radius: 6px;
+      background: #f0f7fc;
+      padding: 9px 11px;
+      margin: 5px 0;
+    }
+
+    .lf-reacq-hdr {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #1a5070;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .lf-reacq-lbl {
+      font-size: 10px;
+      color: #2a5878;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+
+    .btn-reacq {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: none;
+      background: #1a6090;
+      color: white;
+      margin-bottom: 5px;
+      transition: all 0.12s;
+    }
+
+    .btn-reacq:hover {
+      background: #0f4a70;
+    }
+
+    .b-shore {
+      background: #0a6080;
+      color: white;
+      border-color: #0a6080;
+    }
+
+    .b-shore:hover:not([disabled]) {
+      background: #084f66 !important;
+      border-color: #084f66 !important;
+      color: white !important;
+    }
+
+    .b-cancel {
+      border-color: #cc4422;
+      color: #aa2200;
+      background: #fff4f0;
+    }
+
+    .b-cancel:hover:not([disabled]) {
+      background: #cc4422 !important;
+      border-color: #cc4422 !important;
+      color: white !important;
+    }
+
+    .b-ops {
+      border-color: #0a7040;
+      color: #065030;
+      background: #eaf7f0;
+    }
+
+    .b-ops:hover:not([disabled]) {
+      background: #0a7040 !important;
+      border-color: #0a7040 !important;
+      color: white !important;
+    }
+
+    .btn-reacq-default {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 1px solid #a0b8c8;
+      background: #eef4f8;
+      color: #2a5878;
+      transition: all 0.12s;
+    }
+
+    .btn-reacq-default:hover {
+      background: #ddeaf4;
+    }
+
+    .dl-progress {
+      margin-top: 8px;
+    }
+
+    .dl-bar-bg {
+      height: 8px;
+      background: #d0e8d8;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 4px 0 3px;
+    }
+
+    .dl-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #0a9050;
+      border-radius: 4px;
+      transition: width 0.1s linear;
+    }
+
+    .dl-pct {
+      font-size: 10px;
+      color: #0a9050;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .dl-status {
+      font-size: 9px;
+      color: #5a8070;
+      margin-top: 3px;
+      min-height: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      margin: 5px 0;
+      padding: 10px 13px;
+      background: #f2f6fa;
+      border: 1px solid #c0d0e0;
+      border-radius: 6px;
+      color: #4070a0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.8px;
+      text-align: left;
+      cursor: pointer;
+      text-transform: uppercase;
+      outline: none;
+      transition: all 0.12s;
+    }
+
+    .btn:hover:not([disabled]) {
+      background: #e4eff8;
+      border-color: #6aA0d0;
+      color: #0a4878;
+    }
+
+    .btn.b-init {
+      border-color: #3880cc;
+      color: #0a4888;
+      background: #eaf2fc;
+    }
+
+    .btn.b-warn {
+      border-color: #c87810;
+      color: #883808;
+      background: #fff8ec;
+    }
+
+    .btn.b-ok {
+      border-color: #18a050;
+      color: #086030;
+      background: #eaf8f0;
+    }
+
+    .btn[disabled] {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    /* GCS node list */
+    .gcs-node-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f4f8fd;
+      border: 1px solid #dce8f4;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      transition: all 0.12s;
+    }
+
+    .gcs-node-row.active-row {
+      border-color: #2266cc;
+      background: #eef6ff;
+    }
+
+    .gcs-node-row.target-row {
+      border-color: #0a9050;
+      background: #eefaf4;
+    }
+
+    .gnr-name {
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      width: 68px;
+    }
+
+    .gnr-bars {
+      display: flex;
+      gap: 2px;
+      align-items: flex-end;
+      flex: 1;
+    }
+
+    .gnr-bar {
+      width: 5px;
+      border-radius: 1px;
+      background: #d4dce8;
+      transition: background 0.2s;
+    }
+
+    .gnr-sel {
+      padding: 5px 9px;
+      border-radius: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      border: 1px solid #c0d0e0;
+      background: white;
+      color: #5078a0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.12s;
+      text-transform: uppercase;
+    }
+
+    .gnr-sel:hover {
+      border-color: #2266cc;
+      color: #2266cc;
+    }
+
+    .gnr-sel.selected {
+      background: #0a9050;
+      border-color: #0a9050;
+      color: white;
+    }
+
+    .gnr-sel.ctrl {
+      background: #2266cc;
+      border-color: #2266cc;
+      color: white;
+      cursor: default;
+    }
+
+    /* Ship status */
+    .ship-status {
+      background: #f0faff;
+      border: 1px solid #c0e0f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .ship-status .ss-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .ship-status .ss-key {
+      font-size: 11px;
+      color: #5888a8;
+    }
+
+    .ship-status .ss-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0a5070;
+    }
+
+    /* Ops log */
+    #opsLog {
+      flex-shrink: 0;
+      height: 162px;
+      border-top: 1px solid #dce8f0;
+      background: #f5f9fc;
+      padding: 8px 12px;
+      overflow-y: auto;
+      font-size: 10px;
+      line-height: 1.85;
+    }
+
+    #opsLog::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    #opsLog::-webkit-scrollbar-thumb {
+      background: #c0d0e0;
+      border-radius: 2px;
+    }
+
+    .le {
+      color: #8aA8c0;
+    }
+
+    .le.li {
+      color: #3870a0;
+    }
+
+    .le.lw {
+      color: #907010;
+    }
+
+    .le.la {
+      color: #901818;
+    }
+
+    .le.ls {
+      color: #108038;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- SETUP SCREEN -->
+  <div id="setupScreen">
+    <div class="setup-badge">
+      <div class="setup-badge-dot"></div>
+      <span class="setup-badge-text">GCS Handover Simulator</span>
+    </div>
+
+    <div class="setup-heading">select mission configuration</div>
+    <div class="setup-sub">choose operation environment</div>
+
+    <div class="setup-cards">
+      <div class="setup-card">
+        <div class="sc-icon">🏔️</div>
+        <div class="sc-title">Land-Based Operations</div>
+        <div class="sc-desc">Multi-node ground relay architecture with mobile ground control stations deployed across
+          terrain. Pilot manually selects the handover target node.</div>
+        <ul class="sc-features">
+          <li>Primary GCS + 2 Mobile Ground Stations</li>
+          <li>Variable line-of-sight coverage per node</li>
+          <li>Multi-hop relay architecture</li>
+          <li>Manual handover target selection</li>
+          <li>Drag UAV to set navigation destination</li>
+        </ul>
+        <button class="sc-btn" onclick="startMission('land')">Start Land Operations →</button>
+      </div>
+      <div class="setup-card">
+        <div class="sc-icon">⚓</div>
+        <div class="sc-title">Maritime Operations</div>
+        <div class="sc-desc">Ship-based mobile ground control station actively patrolling at sea. UAV extends range
+          beyond coastal coverage using a single maritime mobile gcs node.</div>
+        <ul class="sc-features">
+          <li>Primary GCS (inland) + 1 Ship Station</li>
+          <li>Active ship patrol route</li>
+          <li>Dynamic maritime coverage zone</li>
+          <li>Ship wake trail visualization</li>
+          <li>Drag UAV to set navigation destination</li>
+        </ul>
+        <button class="sc-btn" onclick="startMission('maritime')">Start Maritime Operations →</button>
+      </div>
+    </div>
+
+    <div class="setup-footer">
+      drag the UAV icon to set a navigation destination · select a GCS node to set the handover target
+    </div>
+  </div>
+
+  <!-- MISSION UI -->
+  <div id="missionWrap">
+    <div id="mapWrap">
+      <canvas id="mapCanvas"></canvas>
+      <div id="mapHeader">
+        <div class="hdr-dot"></div>
+        <span class="hdr-title" id="hdrTitle">UAV DATALINK</span>
+        <span class="hdr-sep">·</span>
+        <span class="hdr-sub" id="hdrSub">Beyond Visual Line of Sight Training</span>
+        <span class="hdr-time" id="clockEl">00:00:00 UTC</span>
+      </div>
+      <div id="mapToolbar">
+        <button class="tbtn" onclick="goToSetup()">⟵ setup</button>
+      </div>
+    </div>
+
+    <div id="console">
+      <div class="con-hdr">
+        <div class="con-hdr-t">remote pilot console</div>
+        <div class="con-hdr-s" id="conSub">GCS Handover · BVLOS · Line-of-Sight Datalink</div>
+      </div>
+      <div class="con-body" id="conBody">
+
+        <div class="sec" style="margin-top:2px;">System Status</div>
+        <div class="sr"><span class="sk">ACTIVE GCS</span> <span class="sv c-none" id="v-agcs">—</span></div>
+        <div class="sr"><span class="sk">LINK STATUS</span> <span class="sv c-none" id="v-link">—</span></div>
+        <div class="sr"><span class="sk">2ND GCS LINK</span> <span class="sv c-none" id="v-link2">—</span></div>
+        <div class="sr"><span class="sk">UAV RANGE</span> <span class="sv c-none" id="v-range">—</span></div>
+        <div class="sr"><span class="sk">P-GCS RANGE</span> <span class="sv c-none" id="v-pgcs-range">—</span></div>
+        <div class="sr" id="v-ext-row" style="display:none"><span class="sk">EXTENDED BY</span> <span class="sv"
+            id="v-ext" style="color:#0a9050;font-weight:700">—</span></div>
+        <div class="sr"><span class="sk">UAV ALTITUDE</span> <span class="sv c-none" id="v-alt">—</span></div>
+        <div class="sr"><span class="sk">MISSION PHASE</span> <span class="sv c-active" id="v-phase">Idle</span></div>
+        <div class="dv"></div>
+
+        <!-- dynamic section: gcs nodes (land) or ship status (maritime) -->
+        <div id="dynamicSection"></div>
+
+        <div id="alertBox"></div>
+        <div id="lfReacqPanel"></div>
+        <div class="sec">Mission Control</div>
+        <button class="btn b-init" id="b-init" onclick="cmdInit()">&#9654;&#9654; Start Mission</button>
+        <button class="btn" id="b-req" onclick="cmdReq()" disabled>&#8646;&#8646; Request Handover</button>
+        <button class="btn b-cancel" id="b-cancel" onclick="cmdCancelHandover()" style="display:none">&#10005; Cancel
+          Handover</button>
+        <div id="hovStepPanel"></div>
+        <div class="dv"></div>
+        <button class="btn b-warn" id="b-rtb" onclick="cmdRTB()">&#8617;&#8617; Return to Base</button>
+        <div class="dv"></div>
+        <div class="sec">Operations Log</div>
+      </div>
+      <div id="opsLog"></div>
+    </div>
+  </div>
+
+  <script>
+
+    (function tick() {
+      const d = new Date();
+      document.getElementById('clockEl').textContent =
+        [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(n => String(n).padStart(2, '0')).join(':') + ' UTC';
+      setTimeout(tick, 1000);
+    })();
+
+    const C = document.getElementById('mapCanvas');
+    const cx = C.getContext('2d');
+    const BW = 900, BH = 580;
+    const COAST = 430;
+
+    function resize() {
+      const w = document.getElementById('mapWrap');
+      C.width = w.clientWidth; C.height = w.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+
+    const sx = v => v * C.width / BW;
+    const sy = v => v * C.height / BH;
+    const sr = v => v * C.width / BW;
+
+    function screenToBx(px) { return px * BW / C.width; }
+    function screenToBy(py) { return py * BH / C.height; }
+
+    let missionType = 'land';
+    let GCS = {};
+
+    let routeWPs = [];
+    let isDragging = false;
+
+    const ship = {
+      bx: 760, by: 360,
+      wake: [],
+      heading: Math.PI, // facing west
+      mode: 'anchored', // anchored | underway | shore_approach | at_shore
+      spdDrift: 0.08,   // slow westward drift when active
+      spdApproach: 0.35,// speed transiting to shore or ops area
+      shoreX: 570,      // shore overlap: 24 NM overlap with P-GCS — enough for handover
+      shoreY: 365,
+      opsX: 700,        // ops area: MAR-GCS LOS right edge = map right edge (bx:900)
+      opsY: 360,
+      anchorX: 760,     // starting anchor far at sea
+      anchorY: 360,
+    };
+
+    function initShip() {
+      ship.bx = ship.anchorX; ship.by = ship.anchorY;
+      ship.wake = []; ship.mode = 'anchored'; ship.heading = Math.PI;
+    }
+
+    function updateShip() {
+      if (missionType !== 'maritime') return;
+
+      // modes that move independently of who has UAV control
+      if (ship.mode === 'shore_approach' || ship.mode === 'ops_transit') {
+        const tx = ship.mode === 'shore_approach' ? ship.shoreX : ship.opsX;
+        const ty = ship.mode === 'shore_approach' ? ship.shoreY : ship.opsY;
+        const d = Math.sqrt((tx - ship.bx) ** 2 + (ty - ship.by) ** 2);
+        if (d < 2) {
+          ship.bx = tx; ship.by = ty;
+          if (ship.mode === 'shore_approach') {
+            ship.mode = 'at_shore';
+            opsLog('Maritime GCS: shore position reached — LOS overlap with Primary GCS active', 'ls');
+          } else {
+            ship.mode = 'ops_area';
+            opsLog('Maritime GCS: patrol area reached — operating at maximum range', 'li');
+          }
+        } else {
+          const dx = tx - ship.bx, dy = ty - ship.by;
+          ship.heading = Math.atan2(dy, dx);
+          const step = Math.min(ship.spdApproach, d);
+          ship.bx += dx / d * step; ship.by += dy / d * step;
+        }
+        GCS['margcs'].bx = ship.bx; GCS['margcs'].by = ship.by;
+        _addWake(); return;
+      }
+
+      // at_shore and ops_area: stationary unless MAR-GCS loses control
+      if (ship.mode === 'at_shore' || ship.mode === 'ops_area') {
+        if (MSN.active !== 'margcs' && ship.mode === 'ops_area') {
+          // RTB issued — return to shore for handover
+          ship.mode = 'shore_approach';
+        }
+        GCS['margcs'].bx = ship.bx; GCS['margcs'].by = ship.by;
+        return;
+      }
+
+      // anchored — ship drifts once MAR-GCS gains control
+      if (MSN.active !== 'margcs') { ship.mode = 'anchored'; return; }
+      if (ship.mode === 'anchored') ship.mode = 'underway';
+      if (ship.mode === 'underway') {
+        const tx = Math.max(ship.shoreX + 60, ship.bx - ship.spdDrift);
+        if (Math.abs(tx - ship.bx) > 0.05) ship.heading = Math.PI;
+        ship.bx = tx;
+      }
+      GCS['margcs'].bx = ship.bx; GCS['margcs'].by = ship.by;
+      _addWake();
+    }
+
+    function _addWake() {
+      if (Math.random() < 0.12) {
+        ship.wake.push({ bx: ship.bx, by: ship.by });
+        if (ship.wake.length > 50) ship.wake.shift();
+      }
+    }
+
+    function cmdShipToShore() {
+      if (ship.mode === 'at_shore' || ship.mode === 'shore_approach') return;
+      ship.mode = 'shore_approach';
+      opsLog('Maritime GCS: returning to shore — establishing handover overlap', 'lw');
+    }
+    function cmdShipToOps() {
+      if (!MSN.active === 'margcs') return;
+      if (ship.mode === 'ops_area' || ship.mode === 'ops_transit') return;
+      ship.mode = 'ops_transit';
+      opsLog('Maritime GCS: moving to patrol area — maximum range deployment', 'li');
+    }
+
+    function buildGCS(type) {
+      if (type === 'land') {
+        return {
+          pgcs: { bx: 205, by: 370, losR: 150, col: '#2266cc', abbr: 'P-GCS', name: 'PRIMARY GCS', nmLabel: '60 NM', type: 'tower', cssClass: 'c-pgcs' },
+          mgcs_a: { bx: 430, by: 225, losR: 200, col: '#c06010', abbr: 'MGCS-A', name: 'MOBILE GCS ALPHA', nmLabel: '80 NM', type: 'vehicle', cssClass: 'c-ma', elevated: true },
+          mgcs_b: { bx: 640, by: 430, losR: 150, col: '#8820aa', abbr: 'MGCS-B', name: 'MOBILE GCS BRAVO', nmLabel: '60 NM', type: 'vehicle', cssClass: 'c-mb' },
+        };
+      } else {
+        return {
+          pgcs: { bx: 280, by: 380, losR: 150, col: '#2266cc', abbr: 'P-GCS', name: 'PRIMARY GCS', nmLabel: '60 NM', type: 'tower', cssClass: 'c-pgcs' },
+          margcs: { bx: 760, by: 360, losR: 200, col: '#0880a0', abbr: 'MAR-GCS', name: 'MARITIME GCS', nmLabel: '80 NM', type: 'ship', cssClass: 'c-ship' },
+        };
+      }
+    }
+
+    const uav = { bx: 80, by: 390, hdg: 0, spd: 0.65, state: 'IDLE', routeIdx: 0, ltAng: 0, trail: [], alt: 0 };
+
+    const MSN = {
+      phase: 'IDLE', active: null,
+      targetGCS: null,
+      hovRequested: false,
+      hovZoneWPIdx: -1,
+      rtbChain: [],
+      hovStep: 0,  // 0=none 1=orbit+dl params 2=disable uplink 3=enable uplink
+    };
+
+    const LF = {
+      active: false,
+      timerStart: null,
+      countdown: 5,
+      recovering: false,
+      savedPhase: null,
+      cooldownUntil: 0,
+    };
+
+    function dist(ax, ay, bx_, by_) { return Math.sqrt((ax - bx_) ** 2 + (ay - by_) ** 2); }
+    function calcSig(key) {
+      const g = GCS[key];
+      const d = dist(uav.bx, uav.by, g.bx, g.by);
+      if (d > g.losR) return 0;
+      return Math.max(0, Math.min(1, 1.0 - Math.pow(d / g.losR, 1.4) * 0.75));
+    }
+    function sigStr(s) {
+      if (s >= 0.72) return { t: 'STRONG', c: 'c-strong' };
+      if (s >= 0.46) return { t: 'GOOD', c: 'c-good' };
+      if (s >= 0.22) return { t: 'DEGRADED', c: 'c-deg' };
+      if (s > 0) return { t: 'WEAK', c: 'c-weak' };
+      return { t: 'LOST LINK', c: 'c-lost' };
+    }
+    function distNM(key) {
+      const g = GCS[key];
+      const d = dist(uav.bx, uav.by, g.bx, g.by);
+      return (d / g.losR * parseFloat(g.nmLabel)).toFixed(1);
+    }
+
+    function opsLog(msg, cls) {
+      const el = document.getElementById('opsLog');
+      const d = new Date();
+      const ts = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+      const div = document.createElement('div');
+      div.className = 'le ' + (cls || 'li');
+      div.textContent = ts + '  ' + msg;
+      el.insertBefore(div, el.firstChild);
+      while (el.children.length > 100) el.removeChild(el.lastChild);
+    }
+
+    function btnSet(id, en, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.disabled = !en; el.className = 'btn' + (cls ? ' ' + cls : '');
+    }
+    function showAlert(msg) { const el = document.getElementById('alertBox'); el.textContent = msg; el.className = 'vis'; }
+    function hideAlert() { document.getElementById('alertBox').className = ''; }
+
+
+
+
+    // precomputed overlap zone centers for each valid gcs pair
+    const HOV_ZONES = {
+      'pgcs|mgcs_a': { bx: 296, by: 311 },
+      'mgcs_a|pgcs': { bx: 296, by: 311 },
+      'mgcs_a|mgcs_b': { bx: 553, by: 345 },
+      'mgcs_b|mgcs_a': { bx: 553, by: 345 },
+      'pgcs|margcs': { bx: 400, by: 374 },
+      'margcs|pgcs': { bx: 400, by: 374 },
+    };
+
+    function getHovZone(fromKey, toKey) {
+      return HOV_ZONES[fromKey + '|' + toKey] || null;
+    }
+
+    function selectTarget(key) {
+      if (LF.active) return;
+      if (!MSN.active) return;
+      if (key === MSN.active) return;
+      if (MSN.phase === 'HOV_TRANSIT' || MSN.phase === 'IN_HOV_ZONE' || MSN.phase === 'RTB_TRANSIT' || MSN.phase === 'RTB') return;
+
+      const zone = getHovZone(MSN.active, key);
+      if (!zone) {
+        opsLog('No handover zone between ' + GCS[MSN.active].abbr + ' → ' + GCS[key].abbr, 'la');
+        opsLog('Select an adjacent GCS node', 'lw');
+        return;
+      }
+
+      MSN.targetGCS = key;
+      MSN.hovRequested = false;
+      hideAlert();
+      btnSet('b-req', false, '');
+
+      uav._ltCx = null; uav._ltCy = null;
+      routeWPs.splice(uav.routeIdx, 0, { bx: zone.bx, by: zone.by });
+      MSN.hovZoneWPIdx = uav.routeIdx;
+      uav.state = 'FLY';
+      MSN.phase = 'HOV_TRANSIT';
+      _showCancelBtn(true);
+      opsLog('Handover target set: ' + GCS[key].abbr, 'li');
+      opsLog('UAV routing to handover zone', 'li');
+      updateDynamicSection();
+    }
+
+    function cmdInit() {
+      if (MSN.phase !== 'IDLE') return;
+      MSN.active = 'pgcs';
+      uav.bx = GCS['pgcs'].bx; uav.by = GCS['pgcs'].by;
+      uav.alt = 5500; uav.trail = []; uav.routeIdx = 0;
+      MSN.phase = 'FLYING'; MSN.hovZoneWPIdx = -1;
+      LF.active = false; LF.recovering = false; LF.timerStart = null; LF.countdown = 5; LF.cooldownUntil = 0;
+      uav.state = routeWPs.length > 0 ? 'FLY' : 'LOITER';
+      if (uav.state === 'LOITER') { uav._ltCx = uav.bx; uav._ltCy = uav.by; uav.ltAng = 0; }
+      opsLog('Mission initialized — launch authorized', 'ls');
+      opsLog('Active control: Primary GCS', 'li');
+      if (routeWPs.length > 0) opsLog('Route loaded: ' + routeWPs.length + ' waypoints', 'li');
+      else opsLog('No route set — orbiting at launch position', 'lw');
+      // maritime: ship automatically moves to shore overlap pstion on msn start
+      if (missionType === 'maritime') {
+        ship.mode = 'shore_approach';
+        opsLog('Maritime GCS: transiting to shore overlap position', 'li');
+      }
+      btnSet('b-init', false, '');
+    }
+
+    function cmdReq() {
+      if (LF.active) return;
+      if (MSN.phase !== 'IN_HOV_ZONE') return;
+      if (!MSN.targetGCS) return;
+      MSN.hovRequested = true;
+      MSN.hovStep = 1;
+      const tgt = GCS[MSN.targetGCS], cur = GCS[MSN.active];
+      opsLog('Handover requested — target: ' + tgt.abbr, 'lw');
+      opsLog('UAV orbiting handover zone — awaiting parameter download', 'li');
+      uav.state = 'LOITER';
+      if (!uav._ltCx) { uav._ltCx = uav.bx; uav._ltCy = uav.by; }
+      btnSet('b-req', false, '');
+      _renderHovStep();
+    }
+    let _dlInterval = null;
+    let _dlPct = 0;
+    const DL_MSGS = [
+      [5, 'handshake — requesting param set'],
+      [20, 'rx nav params — waypoints'],
+      [40, 'rx flight params — pid / limits'],
+      [60, 'rx mission data — objectives'],
+      [80, 'rx system config — sensors'],
+      [95, 'rx datalink profile'],
+      [100, 'param sync complete'],
+    ];
+    function cmdDlParams() {
+      if (!MSN.hovRequested || MSN.hovStep !== 1) return;
+      // disable button immediately
+      const btn = document.querySelector('#hovStepPanel .btn-step.rx');
+      if (btn) btn.disabled = true;
+      _dlPct = 0;
+      // inject progress UI into panel
+      const panel = document.getElementById('hovStepPanel');
+      const rx = MSN.targetGCS ? GCS[MSN.targetGCS].abbr : 'RX';
+      panel.innerHTML = `<div class="hov-step rx">
+    <div class="hov-step-hdr">Step 1 of 3 — Receiving Pilot (${rx})</div>
+    <div class="hov-step-lbl">Downloading flight parameters from UAV</div>
+    <div class="dl-progress">
+      <div class="dl-bar-bg"><div class="dl-bar-fill" id="dlBarFill"></div></div>
+      <div class="dl-pct" id="dlPct">0%</div>
+      <div class="dl-status" id="dlStatus">Initiating link…</div>
+    </div>
+  </div>`;
+      opsLog('Receiving pilot: initiating parameter download', 'li');
+      if (_dlInterval) clearInterval(_dlInterval);
+      _dlInterval = setInterval(() => {
+        _dlPct = Math.min(100, _dlPct + (Math.random() * 4 + 1.5));
+        const p = Math.floor(_dlPct);
+        const fill = document.getElementById('dlBarFill');
+        const pct = document.getElementById('dlPct');
+        const stat = document.getElementById('dlStatus');
+        if (fill) fill.style.width = p + '%';
+        if (pct) pct.textContent = p + '%';
+        // staged log messages
+        const msg = DL_MSGS.find(m => m[0] <= p && m[0] > (_dlPct - 4));
+        if (msg && stat) { stat.textContent = msg[1]; if (p > 10) opsLog('Receiving pilot: ' + msg[1], 'li'); }
+        if (_dlPct >= 100) {
+          clearInterval(_dlInterval); _dlInterval = null;
+          if (pct) pct.textContent = '100%';
+          if (stat) stat.textContent = 'All parameters loaded — ready for transfer';
+          opsLog('Receiving pilot: all parameters downloaded — ready for handover', 'li');
+          MSN.hovStep = 2;
+          setTimeout(() => _renderHovStep(), 600);
+        }
+      }, 120);
+    }
+    function cmdDisableUplink() {
+      if (!MSN.hovRequested || MSN.hovStep !== 2) return;
+      MSN.hovStep = 3;
+      opsLog('Handover pilot: uplink disabled — ' + GCS[MSN.active].abbr + ' control suspended', 'lw');
+      _renderHovStep();
+    }
+    function cmdEnableUplink() {
+      if (!MSN.hovRequested || MSN.hovStep !== 3) return;
+      MSN.hovStep = 4;
+      const from = GCS[MSN.active].abbr, toKey = MSN.targetGCS;
+      opsLog('Receiving pilot: uplink enabled — ' + GCS[toKey].abbr + ' control active', 'ls');
+      opsLog('Control transferred: ' + from + ' → ' + GCS[toKey].abbr, 'ls');
+      MSN.active = toKey; MSN.targetGCS = null; MSN.hovRequested = false;
+      MSN.hovZoneWPIdx = -1; MSN.hovStep = 0;
+      _showCancelBtn(false);
+      // clear all pending route wps — nothing to fly after handover, orbit in place
+      routeWPs = []; uav.routeIdx = 0;
+      // cooldown so LF can't fire while UAV is still at zone boundary
+      LF.cooldownUntil = Date.now() + 4000;
+      hideAlert(); _renderHovStep();
+      uav.state = 'LOITER'; MSN.phase = 'LOITERING';
+      if (!uav._ltCx) { uav._ltCx = uav.bx; uav._ltCy = uav.by; }
+      opsLog('Orbiting — active control: ' + GCS[toKey].abbr, 'li');
+      updateDynamicSection();
+    }
+    function cmdConf() { cmdEnableUplink(); } // legacy alias
+    function _renderHovStep() {
+      const el = document.getElementById('hovStepPanel');
+      if (!el) return;
+      const step = MSN.hovStep;
+      if (step === 0 || !MSN.hovRequested) { el.innerHTML = ''; return; }
+      const tx = MSN.active ? GCS[MSN.active].abbr : 'TX';
+      const rx = MSN.targetGCS ? GCS[MSN.targetGCS].abbr : 'RX';
+      const steps = [
+        null,
+        // step 1 — receiving pilot downloads params
+        `<div class="hov-step rx">
+      <div class="hov-step-hdr">Step 1 of 3 — Receiving Pilot (${rx})</div>
+      <div class="hov-step-lbl">UAV is orbiting the handover zone<br>Initiate parameter download from the UAV</div>
+      <button class="btn-step rx" onclick="cmdDlParams()">↓ Download Parameters from UAV</button>
+    </div>`,
+        // step 2 — handover pilot disables uplink
+        `<div class="hov-step tx">
+      <div class="hov-step-hdr">Step 2 of 3 — Handover Pilot (${tx})</div>
+      <div class="hov-step-lbl">Parameters loaded on ${rx}<br>Disable your uplink control now</div>
+      <button class="btn-step tx" onclick="cmdDisableUplink()">⊗ Disable Uplink Control</button>
+    </div>`,
+        // step 3 — receiving pilot enables uplink
+        `<div class="hov-step rx">
+      <div class="hov-step-hdr">Step 3 of 3 — Receiving Pilot (${rx})</div>
+      <div class="hov-step-lbl">${tx} uplink is off<br>Enable your uplink to assume control</div>
+      <button class="btn-step rx" onclick="cmdEnableUplink()">⊕ Enable Uplink — Assume Control</button>
+    </div>`,
+      ];
+      el.innerHTML = steps[step] || '';
+    }
+
+    function cmdRTB() {
+      if (LF.active) return;
+      if (MSN.phase === 'IDLE') return;
+      if (_dlInterval) { clearInterval(_dlInterval); _dlInterval = null; }
+      MSN.hovRequested = false; MSN.hovStep = 0; hideAlert();
+      const hsp = document.getElementById('hovStepPanel'); if (hsp) hsp.innerHTML = '';
+      // reverse chain: mgcs_b→mgcs_a→pgcs, mgcs_a→pgcs, margcs→pgcs, pgcs→[]
+      const CHAINS = { 'mgcs_b': ['mgcs_a', 'pgcs'], 'mgcs_a': ['pgcs'], 'margcs': ['pgcs'], 'pgcs': [] };
+      MSN.rtbChain = (CHAINS[MSN.active] || []).slice();
+      MSN.targetGCS = null;
+      opsLog('Return to Base issued — reverse handover sequence', 'lw');
+      _showCancelBtn(false);
+      // maritime: ship must be at shore for handover chain — auto-return if in ops area
+      if (missionType === 'maritime' && (ship.mode === 'ops_area' || ship.mode === 'ops_transit')) {
+        ship.mode = 'shore_approach';
+        opsLog('Maritime GCS: returning to shore for RTB handover', 'lw');
+      }
+      if (MSN.rtbChain.length === 0) { _rtbFlyHome(); return; }
+      _rtbNextHov();
+    }
+    function _rtbNextHov() {
+      const next = MSN.rtbChain[0];
+      const zKey = MSN.active + '|' + next;
+      const zone = HOV_ZONES[zKey];
+      if (!zone) {
+        opsLog('No handover zone for ' + MSN.active + ' → ' + next + ' — skipping', 'lw');
+        MSN.active = next; MSN.rtbChain.shift();
+        if (MSN.rtbChain.length === 0) _rtbFlyHome(); else _rtbNextHov();
+        return;
+      }
+      MSN.targetGCS = next;
+      routeWPs.splice(uav.routeIdx, 0, { bx: zone.bx, by: zone.by });
+      MSN.hovZoneWPIdx = uav.routeIdx;
+      uav._ltCx = null; uav._ltCy = null;
+      uav.state = 'FLY'; MSN.phase = 'RTB_TRANSIT';
+      opsLog('Return transit: ' + GCS[MSN.active].abbr + '/' + GCS[next].abbr + ' zone', 'li');
+    }
+    function _rtbFlyHome() {
+      routeWPs.splice(uav.routeIdx, 0, { bx: GCS['pgcs'].bx, by: GCS['pgcs'].by });
+      uav._ltCx = null; uav._ltCy = null;
+      uav.state = 'FLY'; MSN.phase = 'RTB';
+      MSN.targetGCS = null;
+      opsLog('All handovers complete — returning to Primary GCS', 'li');
+    }
+
+    function inDualCoverage() {
+      // check both signals WITHOUT requiring phase — used for zone arrival detection
+      if (!MSN.active || !MSN.targetGCS) return false;
+      return calcSig(MSN.active) > 0 && calcSig(MSN.targetGCS) > 0;
+    }
+
+    function canHandover() {
+      return MSN.phase === 'IN_HOV_ZONE' && inDualCoverage();
+    }
+
+    function updateUAV() {
+      if (uav.state === 'IDLE') return;
+      // freeze non-recovery movement during link failure
+      if (LF.active && !LF.recovering) return;
+
+      if (uav.state === 'NAV') {
+        if (isDragging) return;
+        const dest = uav._navDest;
+        if (!dest) { uav.state = 'LOITER'; return; }
+        const dcx = sx(dest.bx) - sx(uav.bx);
+        const dcy = sy(dest.by) - sy(uav.by);
+        const dc = Math.sqrt(dcx * dcx + dcy * dcy);
+        const spd = sr(uav.spd);
+        if (dc < spd * 2) {
+          uav._ltCx = dest.bx; uav._ltCy = dest.by; uav.ltAng = 0;
+          uav._navDest = null; uav.state = 'LOITER';
+          opsLog('Navigation destination reached — orbiting', 'li');
+        } else {
+          uav.hdg = Math.atan2(dcy, dcx);
+          uav.bx += (dcx / dc) * (spd * BW / C.width);
+          uav.by += (dcy / dc) * (spd * BH / C.height);
+        }
+        if (Math.random() < 0.14) { uav.trail.push({ bx: uav.bx, by: uav.by }); if (uav.trail.length > 60) uav.trail.shift(); }
+        return;
+      }
+
+      if (uav.state === 'FLY') {
+        if (isDragging) return;
+
+        if (uav.routeIdx >= routeWPs.length) {
+          uav.state = 'LOITER';
+          uav._ltCx = uav.bx; uav._ltCy = uav.by; uav.ltAng = 0;
+          const wasRTB = MSN.phase === 'RTB';
+          const wasTransit = MSN.phase === 'HOV_TRANSIT';
+          if (wasTransit) {
+            MSN.phase = 'IN_HOV_ZONE';
+            hideAlert();
+            opsLog('Entered handover zone — ' + GCS[MSN.active].abbr + ' + ' + GCS[MSN.targetGCS].abbr, 'ls');
+            opsLog('Request Handover button is now available', 'li');
+          } else if (wasRTB) {
+            opsLog('UAV recovered — base secured', 'ls');
+            MSN.phase = 'IDLE'; MSN.active = null; uav.alt = 0; uav.trail = [];
+            uav.state = 'IDLE';
+            btnSet('b-init', true, 'b-init'); btnSet('b-req', false, '');
+          } else {
+            MSN.phase = 'LOITERING';
+            opsLog('Route complete — orbiting', 'ls');
+          }
+          return;
+        }
+
+        const wp = routeWPs[uav.routeIdx];
+        const dcx = sx(wp.bx) - sx(uav.bx);
+        const dcy = sy(wp.by) - sy(uav.by);
+        const dc = Math.sqrt(dcx * dcx + dcy * dcy);
+        const spd = sr(uav.spd);
+        if (dc < spd * 2) {
+          const arrivedIdx = uav.routeIdx;
+          uav.routeIdx++;
+          if (MSN.phase === 'HOV_TRANSIT' && arrivedIdx === MSN.hovZoneWPIdx) {
+            uav.state = 'LOITER';
+            uav._ltCx = wp.bx; uav._ltCy = wp.by; uav.ltAng = 0;
+            MSN.phase = 'IN_HOV_ZONE';
+            hideAlert();
+            opsLog('Entered handover zone — ' + GCS[MSN.active].abbr + ' + ' + GCS[MSN.targetGCS].abbr, 'ls');
+            opsLog('Request Handover button is now available', 'li');
+            return;
+          }
+          if (MSN.phase === 'RTB_TRANSIT' && arrivedIdx === MSN.hovZoneWPIdx) {
+            // auto-handover — no pilot action needed during RTB
+            const prev = GCS[MSN.active].abbr;
+            MSN.active = MSN.targetGCS;
+            MSN.rtbChain.shift();
+            MSN.hovZoneWPIdx = -1;
+            opsLog('Auto-handover: ' + prev + ' → ' + GCS[MSN.active].abbr, 'ls');
+            if (MSN.rtbChain.length === 0) { _rtbFlyHome(); }
+            else { _rtbNextHov(); }
+            return;
+          }
+        } else {
+          uav.hdg = Math.atan2(dcy, dcx);
+          uav.bx += (dcx / dc) * (spd * BW / C.width);
+          uav.by += (dcy / dc) * (spd * BH / C.height);
+        }
+        if (Math.random() < 0.14) { uav.trail.push({ bx: uav.bx, by: uav.by }); if (uav.trail.length > 60) uav.trail.shift(); }
+
+      } else if (uav.state === 'LOITER') {
+        if (!uav._ltCx) { uav._ltCx = uav.bx; uav._ltCy = uav.by; }
+        uav.ltAng += 0.020;
+        uav.bx = uav._ltCx + 22 * Math.cos(uav.ltAng);
+        uav.by = uav._ltCy + 22 * Math.sin(uav.ltAng);
+        uav.hdg = uav.ltAng + Math.PI * 0.5;
+        if (Math.random() < 0.09) { uav.trail.push({ bx: uav.bx, by: uav.by }); if (uav.trail.length > 70) uav.trail.shift(); }
+      }
+    }
+
+    function enterLoiterAt(bx, by) {
+      uav._ltCx = bx; uav._ltCy = by;
+      uav.ltAng = 0;
+      uav.state = 'LOITER';
+    }
+
+    function updateConsole() {
+      const isLF = LF.active;
+      const phaseLabel = {
+        'IDLE': 'Idle', 'FLYING': 'Flying', 'LOITERING': 'Orbiting',
+        'HOV_TRANSIT': 'Transiting to Handover Zone', 'IN_HOV_ZONE': 'In Handover Zone',
+        'RTB': 'Returning to Base', 'RTB_TRANSIT': 'Returning — Handover in Progress',
+      };
+      document.getElementById('v-phase').textContent =
+        isLF ? (LF.recovering ? 'Auto-Recovery Active' : 'Link Failure — ' + LF.countdown + 's')
+          : (phaseLabel[MSN.phase] || MSN.phase);
+
+      const ag = MSN.active;
+      if (!ag || MSN.phase === 'IDLE') {
+        ['v-agcs', 'v-link', 'v-link2', 'v-range', 'v-pgcs-range', 'v-alt'].forEach(id => {
+          const el = document.getElementById(id); el.textContent = '—'; el.className = 'sv c-none';
+        });
+        const er = document.getElementById('v-ext-row'); if (er) er.style.display = 'none';
+        if (!isLF) btnSet('b-req', false, '');
+        return;
+      }
+      const g = GCS[ag];
+      const ve = document.getElementById('v-agcs'); ve.textContent = g.abbr; ve.className = 'sv ' + g.cssClass;
+      const s1 = calcSig(ag), sl1 = sigStr(s1);
+      const ll1 = document.getElementById('v-link');
+      ll1.textContent = isLF ? 'LINK FAILURE' : sl1.t;
+      ll1.className = 'sv ' + (isLF ? 'c-lost' : sl1.c);
+      let s2t = '—', s2c = 'c-none';
+      if (MSN.targetGCS) { const s2 = calcSig(MSN.targetGCS), sl2 = sigStr(s2); s2t = GCS[MSN.targetGCS].abbr + ' ' + sl2.t; s2c = sl2.c; }
+      const ll2 = document.getElementById('v-link2'); ll2.textContent = s2t; ll2.className = 'sv ' + s2c;
+      document.getElementById('v-range').textContent = distNM(ag) + ' NM';
+
+      // P-GCS range — always visible once mission started, regardless of active GCS
+      const pgcsEl = document.getElementById('v-pgcs-range');
+      const pgcsDistNM = distNM('pgcs');
+      const pgcsLosNM = parseFloat(GCS['pgcs'].nmLabel);
+      const beyondPgcs = parseFloat(pgcsDistNM) > pgcsLosNM;
+      pgcsEl.textContent = pgcsDistNM + ' NM';
+      pgcsEl.className = 'sv ' + (beyondPgcs ? 'c-lost' : 'c-pgcs');
+
+      const extRow = document.getElementById('v-ext-row');
+      const extEl = document.getElementById('v-ext');
+      if (ag !== 'pgcs' && MSN.phase !== 'IDLE') {
+        const ext = (parseFloat(pgcsDistNM) - pgcsLosNM).toFixed(1);
+        if (parseFloat(ext) > 0) {
+          extRow.style.display = '';
+          extEl.textContent = '+' + ext + ' NM beyond Primary GCS range';
+        } else {
+          extRow.style.display = 'none';
+        }
+      } else {
+        extRow.style.display = 'none';
+      }
+
+      document.getElementById('v-alt').textContent = uav.alt > 0 ? uav.alt.toLocaleString() + ' ft' : '—';
+      if (!isLF && !MSN.hovRequested && MSN.hovStep === 0) {
+        const showReq = MSN.phase === 'IN_HOV_ZONE' && !!MSN.targetGCS;
+        btnSet('b-req', showReq, showReq ? 'b-warn' : '');
+      }
+      updateDynamicSection();
+    }
+
+    let _lastDynState = '';
+    function updateDynamicSection() {
+      const el = document.getElementById('dynamicSection');
+      if (!el) return;
+
+      // only rebuild DOM structure on real state changes — NOT signal strength
+      // signal changes every frame while UAV moves and would destroy buttons mid-click
+      const stateKey = missionType + '|' + MSN.active + '|' + MSN.targetGCS + '|' + MSN.phase + '|' + MSN.hovStep + '|' + LF.active + '|' + ship.mode;
+      if (stateKey !== _lastDynState) {
+        _lastDynState = stateKey;
+        _buildDynHTML();
+      }
+      // update signal bars every frame without touching button DOM
+      _updateSigBars();
+    }
+    function _buildDynHTML() {
+      const el = document.getElementById('dynamicSection');
+      if (!el) return;
+      if (missionType === 'land') {
+        let html = '<div class="sec">GCS Network</div>';
+        for (const [key, g] of Object.entries(GCS)) {
+          const isActive = MSN.active === key;
+          const isTarget = MSN.targetGCS === key;
+          const inTransit = MSN.phase === 'HOV_TRANSIT' || MSN.phase === 'IN_HOV_ZONE' || MSN.phase === 'RTB_TRANSIT' || MSN.phase === 'RTB';
+          let btnTxt = isActive ? 'CTRL' : isTarget ? 'TARGET ✓' : 'SELECT';
+          let btnCls = isActive ? 'ctrl' : isTarget ? 'selected' : '';
+          const btnDis = isActive || inTransit;
+          html += `<div class="gcs-node-row ${isActive ? 'active-row' : ''} ${isTarget ? 'target-row' : ''}">
+        <span class="gnr-name" style="color:${g.col}">${g.abbr}</span>
+        <div class="gnr-bars" data-gcs="${key}"></div>
+        <span class="gnr-range" data-gcs="${key}" style="font-size:10px;color:#6888a8;min-width:42px;text-align:right">—</span>
+        <button class="gnr-sel ${btnCls}" onclick="selectTarget('${key}')" ${btnDis ? 'disabled' : ''}>${btnTxt}</button>
+      </div>`;
+        }
+        el.innerHTML = html;
+      } else {
+        const g = GCS['margcs'];
+        const isActive = MSN.active === 'margcs';
+        const isTarget = MSN.targetGCS === 'margcs';
+        const hdgDeg = Math.round(ship.heading * 180 / Math.PI + 360) % 360;
+        const shipStatusLabel = {
+          'anchored': 'Anchored — awaiting mission start',
+          'underway': 'Underway — westward transit',
+          'shore_approach': 'Transiting to shore — establishing LOS overlap',
+          'at_shore': 'At shore — LOS overlap with Primary GCS active',
+          'ops_transit': 'Transiting to patrol area',
+          'ops_area': 'On patrol — maximum range deployment',
+        }[ship.mode] || '—';
+        const isMAR = MSN.active === 'margcs';
+        const shoreBtn =
+          isMAR && ship.mode === 'at_shore'
+            ? `<button class="btn b-ops" style="margin-top:5px;" onclick="cmdShipToOps()">⚓  Deploy to Patrol Area</button>`
+            : isMAR && ship.mode === 'ops_area'
+              ? `<button class="btn b-shore" style="margin-top:5px;" onclick="cmdShipToShore()">⬅  Return Ship to Shore</button>`
+              : isMAR && ship.mode === 'ops_transit'
+                ? `<button class="btn" disabled style="margin-top:5px;opacity:0.5;">⚓  Transiting to patrol…</button>`
+                : isMAR && ship.mode === 'shore_approach'
+                  ? `<button class="btn" disabled style="margin-top:5px;opacity:0.5;">⬅  Returning to shore…</button>`
+                  : '';
+        let html = `<div class="sec">Ship Status</div>
+      <div class="ship-status">
+        <div class="ss-row"><span class="ss-key">STATUS</span><span class="ss-val">${shipStatusLabel}</span></div>
+        <div class="ss-row"><span class="ss-key">HEADING</span><span class="ss-val">${hdgDeg}°</span></div>
+        <div class="ss-row"><span class="ss-key">LINK</span><span class="ss-val gnr-range" data-gcs="margcs" style="color:#a0b4c4">—</span></div>
+        <div class="ss-row"><span class="ss-key">RANGE</span><span class="ss-val gnr-range2" data-gcs="margcs">—</span></div>
+      </div>
+      ${shoreBtn}
+      <div class="sec">GCS Network</div>
+      <div class="gcs-node-row ${MSN.active === 'pgcs' ? 'active-row' : ''}">
+        <span class="gnr-name" style="color:#2266cc">P-GCS</span>
+        <div class="gnr-bars" data-gcs="pgcs"></div>
+        <button class="gnr-sel ${MSN.active === 'pgcs' ? 'ctrl' : MSN.targetGCS === 'pgcs' ? 'selected' : ''}" onclick="selectTarget('pgcs')" ${MSN.active === 'pgcs' ? 'disabled' : ''}>${MSN.active === 'pgcs' ? 'CTRL' : MSN.targetGCS === 'pgcs' ? 'TARGET ✓' : 'SELECT'}</button>
+      </div>
+      <div class="gcs-node-row ${MSN.active === 'margcs' ? 'active-row' : ''} ${MSN.targetGCS === 'margcs' ? 'target-row' : ''}">
+        <span class="gnr-name" style="color:#0880a0">MAR-GCS</span>
+        <div class="gnr-bars" data-gcs="margcs"></div>
+        <button class="gnr-sel ${isActive ? 'ctrl' : isTarget ? 'selected' : ''}" onclick="selectTarget('margcs')" ${isActive ? 'disabled' : ''}>${isActive ? 'CTRL' : isTarget ? 'TARGET ✓' : 'SELECT'}</button>
+      </div>`;
+        el.innerHTML = html;
+      }
+    }
+    function _updateSigBars() {
+      // update bars and range text in-place — never touches button DOM
+      document.querySelectorAll('.gnr-bars[data-gcs]').forEach(el => {
+        const key = el.dataset.gcs;
+        if (!GCS[key]) return;
+        const sig = calcSig(key);
+        el.innerHTML = buildSigBars(sig, GCS[key].col);
+      });
+      document.querySelectorAll('.gnr-range[data-gcs]').forEach(el => {
+        const key = el.dataset.gcs;
+        if (!GCS[key]) return;
+        const sig = calcSig(key);
+        if (missionType === 'maritime' && key === 'margcs') {
+          const sl = sigStr(sig);
+          el.textContent = sl.t; el.style.color = sig > 0 ? GCS[key].col : '#a0b4c4';
+        } else {
+          el.textContent = sig > 0 ? distNM(key) + ' NM' : 'OUT';
+        }
+      });
+      document.querySelectorAll('.gnr-range2[data-gcs]').forEach(el => {
+        const key = el.dataset.gcs;
+        if (!GCS[key]) return;
+        const sig = calcSig(key);
+        el.textContent = sig > 0 ? distNM(key) + ' NM' : 'OUT';
+      });
+    }
+
+    function buildSigBars(sig, col) {
+      let html = '';
+      for (let i = 0; i < 5; i++) {
+        const h = 5 + i * 4, filled = sig > (i * 0.18);
+        html += `<div class="gnr-bar" style="height:${h}px;background:${filled ? col : '#d4dce8'}"></div>`;
+      }
+      return html;
+    }
+
+    function drawBackground() {
+      const isLand = missionType === 'land';
+      const landRight = isLand ? BW : COAST;
+
+      // sea fill (maritime only — full canvas first, land overwrites left side)
+      if (!isLand) {
+        const sg = cx.createLinearGradient(sx(COAST), 0, C.width, 0);
+        sg.addColorStop(0, '#c8e0f0'); sg.addColorStop(1, '#b4d0ec');
+        cx.fillStyle = sg; cx.fillRect(0, 0, C.width, C.height);
+      }
+
+      // land fill — full width in land mode, left side only in maritime
+      const lg = cx.createLinearGradient(0, 0, sx(landRight), 0);
+      lg.addColorStop(0, '#e8e0c8'); lg.addColorStop(1, isLand ? '#d8d0b0' : '#ddd4b0');
+      cx.fillStyle = lg; cx.fillRect(0, 0, sx(landRight), C.height);
+
+      // grid
+      cx.strokeStyle = 'rgba(100,130,100,0.08)'; cx.lineWidth = 0.8;
+      for (let x = 0; x <= BW; x += 60) { cx.beginPath(); cx.moveTo(sx(x), 0); cx.lineTo(sx(x), C.height); cx.stroke(); }
+      for (let y = 0; y <= BH; y += 50) { cx.beginPath(); cx.moveTo(0, sy(y)); cx.lineTo(C.width, sy(y)); cx.stroke(); }
+
+      // terrain contours — span full width in land mode
+      cx.strokeStyle = 'rgba(130,110,70,0.14)'; cx.lineWidth = 1; cx.setLineDash([4, 77]);
+      for (let i = 0; i < 4; i++) {
+        cx.beginPath();
+        for (let bx = 0; bx < landRight; bx += 3) {
+          const py = sy(160 + i * 55 + Math.sin(bx * 0.055 + i) * 20 + Math.sin(bx * 0.11) * 12);
+          bx === 0 ? cx.moveTo(sx(bx), py) : cx.lineTo(sx(bx), py);
+        }
+        cx.stroke();
+      }
+      cx.setLineDash([]);
+
+      // trees — spread wider in land mode
+      cx.fillStyle = 'rgba(90,130,70,0.40)';
+      const treePositions = isLand
+        ? [[100, 300], [145, 285], [188, 320], [235, 288], [258, 308], [95, 380], [140, 368], [176, 390],
+        [275, 270], [302, 292], [350, 278], [368, 298], [430, 250], [475, 310], [510, 370], [560, 270],
+        [590, 330], [620, 250], [650, 380], [690, 310], [730, 265], [760, 350], [800, 300], [840, 260], [870, 380]]
+        : [[100, 300], [145, 285], [188, 320], [235, 288], [258, 308], [95, 380], [140, 368], [176, 390], [275, 270], [302, 292], [350, 278], [368, 298]];
+      treePositions.forEach(([tx, ty]) => {
+        if (tx > landRight - 10) return;
+        const ts = sr(7);
+        cx.beginPath(); cx.moveTo(sx(tx), sy(ty) - ts); cx.lineTo(sx(tx) + ts * 0.7, sy(ty) + ts * 0.4); cx.lineTo(sx(tx) - ts * 0.7, sy(ty) + ts * 0.4); cx.closePath(); cx.fill();
+      });
+
+      // urban cluster
+      cx.fillStyle = 'rgba(155,138,110,0.42)'; cx.strokeStyle = 'rgba(110,90,60,0.30)'; cx.lineWidth = 0.7;
+      [[285, 260, 12, 9], [298, 255, 10, 11], [272, 268, 9, 8], [288, 275, 11, 7], [305, 268, 8, 10]].forEach(([bx, by, bw, bh]) => { cx.fillRect(sx(bx), sy(by), sr(bw), sr(bh)); cx.strokeRect(sx(bx), sy(by), sr(bw), sr(bh)); });
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(100,78,45,0.65)'; cx.textAlign = 'center';
+      cx.fillText('urban / rf multipath', sx(290), sy(318));
+
+      // second urban cluster on right side (land mode only)
+      if (isLand) {
+        cx.fillStyle = 'rgba(155,138,110,0.35)'; cx.strokeStyle = 'rgba(110,90,60,0.22)'; cx.lineWidth = 0.7;
+        [[640, 360, 14, 10], [656, 354, 11, 12], [628, 368, 10, 9], [643, 376, 13, 8], [660, 370, 9, 11]].forEach(([bx, by, bw, bh]) => { cx.fillRect(sx(bx), sy(by), sr(bw), sr(bh)); cx.strokeRect(sx(bx), sy(by), sr(bw), sr(bh)); });
+        cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(100,78,45,0.55)'; cx.textAlign = 'center';
+        cx.fillText('urban cluster b', sx(645), sy(418));
+      }
+
+      // ridge
+      cx.fillStyle = 'rgba(145,125,88,0.26)'; cx.strokeStyle = 'rgba(115,98,58,0.28)'; cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(sx(38), sy(260)); cx.lineTo(sx(78), sy(228)); cx.lineTo(sx(128), sy(217)); cx.lineTo(sx(172), sy(224)); cx.lineTo(sx(198), sy(240)); cx.lineTo(sx(192), sy(268)); cx.lineTo(sx(125), sy(280)); cx.lineTo(sx(55), sy(275)); cx.closePath(); cx.fill(); cx.stroke();
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(95,75,45,0.65)'; cx.textAlign = 'center';
+      cx.fillText('highland / los obstruction', sx(115), sy(208));
+
+      // central mountain — elevated GCS platform (MGCS-A sits here)
+      if (isLand) {
+        cx.fillStyle = 'rgba(138,118,78,0.38)'; cx.strokeStyle = 'rgba(100,82,45,0.40)'; cx.lineWidth = 1.2;
+        cx.beginPath();
+        cx.moveTo(sx(365), sy(275)); cx.lineTo(sx(390), sy(245)); cx.lineTo(sx(410), sy(218));
+        cx.lineTo(sx(432), sy(202)); cx.lineTo(sx(455), sy(214)); cx.lineTo(sx(478), sy(232));
+        cx.lineTo(sx(495), sy(255)); cx.lineTo(sx(490), sy(280)); cx.lineTo(sx(458), sy(290));
+        cx.lineTo(sx(400), sy(288)); cx.closePath(); cx.fill(); cx.stroke();
+        // peak shading
+        cx.fillStyle = 'rgba(160,140,95,0.22)';
+        cx.beginPath();
+        cx.moveTo(sx(410), sy(218)); cx.lineTo(sx(432), sy(202)); cx.lineTo(sx(455), sy(214)); cx.lineTo(sx(440), sy(225)); cx.lineTo(sx(420), sy(222)); cx.closePath(); cx.fill();
+        // peak contour lines
+        cx.strokeStyle = 'rgba(120,95,50,0.22)'; cx.lineWidth = 0.7; cx.setLineDash([3, 75]);
+        cx.beginPath(); cx.moveTo(sx(385), sy(265)); cx.lineTo(sx(420), sy(240)); cx.lineTo(sx(455), sy(230)); cx.lineTo(sx(480), sy(245)); cx.stroke();
+        cx.setLineDash([]);
+        cx.font = 'bold ' + sr(10) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(85,62,30,0.70)'; cx.textAlign = 'center';
+        cx.fillText('elevated position', sx(430), sy(190));
+      }
+
+      // second ridge (land mode only, right side)
+      if (isLand) {
+        cx.fillStyle = 'rgba(145,125,88,0.22)'; cx.strokeStyle = 'rgba(115,98,58,0.22)'; cx.lineWidth = 1;
+        cx.beginPath(); cx.moveTo(sx(700), sy(210)); cx.lineTo(sx(750), sy(185)); cx.lineTo(sx(820), sy(178)); cx.lineTo(sx(875), sy(190)); cx.lineTo(sx(890), sy(215)); cx.lineTo(sx(870), sy(238)); cx.lineTo(sx(790), sy(242)); cx.lineTo(sx(710), sy(232)); cx.closePath(); cx.fill(); cx.stroke();
+        cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(95,75,45,0.55)'; cx.textAlign = 'center';
+        cx.fillText('highland / los obstruction', sx(795), sy(170));
+      }
+
+      // coastline + sea details (maritime only)
+      if (!isLand) {
+        cx.strokeStyle = 'rgba(70,140,190,0.55)'; cx.lineWidth = 2;
+        cx.beginPath();
+        [[COAST, 0], [COAST - 5, 140], [COAST + 5, 230], [COAST - 3, 320], [COAST + 6, 410], [COAST - 2, 500], [COAST, 580]].forEach(([px, py], i) => {
+          i === 0 ? cx.moveTo(sx(px), sy(py)) : cx.lineTo(sx(px), sy(py));
+        });
+        cx.stroke();
+        cx.strokeStyle = 'rgba(70,150,210,0.10)'; cx.lineWidth = 0.6; cx.setLineDash([8, 88]);
+        for (let y = 60; y < BH; y += 30) for (let x = COAST + 25; x < BW - 25; x += 90) { cx.beginPath(); cx.moveTo(sx(x), sy(y)); cx.lineTo(sx(x + 55), sy(y)); cx.stroke(); }
+        cx.setLineDash([]);
+        cx.font = 'bold ' + sr(12) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(95,75,45,0.45)'; cx.fillText('land environment', sx(215), sy(142));
+        cx.fillStyle = 'rgba(25,98,160,0.38)'; cx.fillText('maritime environment', sx(665), sy(142));
+      } else {
+        cx.font = 'bold ' + sr(12) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(95,75,45,0.40)'; cx.fillText('land opns area', sx(450), sy(125));
+      }
+    }
+
+    function drawShipWake() {
+      if (missionType !== 'maritime' || ship.wake.length < 2) return;
+      for (let i = 0; i < ship.wake.length - 1; i++) {
+        const a = (i / ship.wake.length) * 0.4;
+        cx.strokeStyle = `rgba(100,180,220,${a})`;
+        cx.lineWidth = (i / ship.wake.length) * 2.5;
+        cx.setLineDash([3, 5]);
+        cx.beginPath(); cx.moveTo(sx(ship.wake[i].bx), sy(ship.wake[i].by)); cx.lineTo(sx(ship.wake[i + 1].bx), sy(ship.wake[i + 1].by)); cx.stroke();
+      }
+      cx.setLineDash([]);
+    }
+
+    function drawDome(key) {
+      const g = GCS[key], px = sx(g.bx), py = sy(g.by), r = sr(g.losR);
+      const isA = MSN.active === key, isTgt = MSN.targetGCS === key;
+      const isPGCS = key === 'pgcs';
+
+      // P-GCS always draws at reference strength even when not in control
+      // so viewers can see how far the handover extended total range
+      let fillA, strokeA, strokeW;
+      if (isPGCS && !isA) {
+        // not in control but always visible — reference dome
+        fillA = '12'; strokeA = '44'; strokeW = 1.2;
+      } else if (isA) {
+        fillA = '1a'; strokeA = 'cc'; strokeW = 2.5;
+      } else if (isTgt) {
+        fillA = '16'; strokeA = 'aa'; strokeW = 2;
+      } else {
+        fillA = '0c'; strokeA = '44'; strokeW = 1.2;
+      }
+
+      cx.beginPath(); cx.arc(px, py, r, 0, Math.PI * 2);
+      cx.fillStyle = g.col + fillA; cx.fill();
+      cx.beginPath(); cx.arc(px, py, r, 0, Math.PI * 2);
+      cx.strokeStyle = g.col + strokeA;
+      cx.lineWidth = strokeW;
+      cx.setLineDash(isPGCS && !isA ? [4, 10] : [8, 7]); cx.stroke(); cx.setLineDash([]);
+
+      // inner ring
+      cx.beginPath(); cx.arc(px, py, r * 0.5, 0, Math.PI * 2);
+      cx.strokeStyle = g.col + '1a'; cx.lineWidth = 0.8; cx.setLineDash([2, 12]); cx.stroke(); cx.setLineDash([]);
+
+      // range label
+      const ang = key === 'pgcs' ? -0.65 : key === 'mgcs_b' ? 0.9 : 0.5;
+      const lx = px + r * Math.cos(ang), ly = py + r * Math.sin(ang);
+      // P-GCS shows "BASE" tag when not in control
+      const txt = isPGCS && !isA ? g.nmLabel + ' BASE' : g.nmLabel + ' LOS';
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono';
+      const tw = cx.measureText(txt).width;
+      const bgAlpha = isPGCS && !isA ? '0.70' : '0.92';
+      cx.fillStyle = `rgba(255,255,255,${bgAlpha})`;
+      cx.beginPath(); cx.roundRect(lx - tw / 2 - 5, ly - 9, tw + 10, 16, 3); cx.fill();
+      cx.strokeStyle = g.col + (isPGCS && !isA ? '55' : '88'); cx.lineWidth = 0.8; cx.stroke();
+      cx.fillStyle = g.col + (isPGCS && !isA ? '99' : ''); cx.textAlign = 'center';
+      cx.fillText(txt, lx, ly + 2.5);
+    }
+
+    function drawHandoverReady() {
+      if (!canHandover() || MSN.hovRequested) return;
+      const t = Date.now() % 1800 / 1800;
+      const r = sr(28) + t * sr(18);
+      const a = 0.6 * (1 - t);
+      cx.beginPath(); cx.arc(sx(uav.bx), sy(uav.by), r, 0, Math.PI * 2);
+      cx.strokeStyle = `rgba(10,144,80,${a})`; cx.lineWidth = 2.5; cx.stroke();
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono';
+      cx.fillStyle = 'rgba(10,144,80,0.85)'; cx.textAlign = 'center';
+      cx.fillText('HANDOVER READY', sx(uav.bx), sy(uav.by) - sr(38));
+    }
+
+    function drawRoute() {
+      // routeWPs are internal nav only — nothing drawn
+    }
+
+    function drawGCS(key) {
+      const g = GCS[key]; if (!g) return;
+      const px = sx(g.bx), py = sy(g.by);
+      const c = g.col, isA = MSN.active === key;
+      const sz = sr(isA ? 24 : 20);
+      // Active pulse
+      if (isA) {
+        const pt = (Date.now() % 2200) / 2200;
+        cx.beginPath(); cx.arc(px, py, sz + pt * sr(30), 0, Math.PI * 2);
+        cx.strokeStyle = c + Math.floor((1 - pt) * 80).toString(16).padStart(2, '0');
+        cx.lineWidth = 1.5; cx.stroke();
+      }
+      // Circle bg
+      cx.beginPath(); cx.arc(px, py, sz, 0, Math.PI * 2);
+      cx.fillStyle = 'white'; cx.fill();
+      cx.strokeStyle = isA ? c : c + '77'; cx.lineWidth = isA ? 3 : 2; cx.stroke();
+      // Icon
+      cx.strokeStyle = c; cx.lineWidth = isA ? 2 : 1.6;
+      if (g.type === 'tower') {
+        cx.beginPath(); cx.moveTo(px - sz * .5, py + sz * .5); cx.lineTo(px + sz * .5, py + sz * .5); cx.stroke();
+        cx.beginPath(); cx.moveTo(px, py + sz * .5); cx.lineTo(px, py - sz * .6); cx.stroke();
+        cx.beginPath(); cx.moveTo(px - sz * .28, py + sz * .18); cx.lineTo(px, py + sz * .5); cx.stroke();
+        cx.beginPath(); cx.moveTo(px + sz * .28, py + sz * .18); cx.lineTo(px, py + sz * .5); cx.stroke();
+        cx.beginPath(); cx.arc(px, py - sz * .55, sz * .3, -Math.PI * .75, Math.PI * .18); cx.stroke();
+      } else if (g.type === 'vehicle') {
+        cx.strokeRect(px - sz * .88, py - sz * .36, sz * 1.76, sz * .55);
+        cx.strokeRect(px - sz * .22, py - sz * .36 - sz * .32, sz * .44, sz * .32);
+        cx.beginPath(); cx.arc(px - sz * .55, py + sz * .19, sz * .16, 0, Math.PI * 2); cx.stroke();
+        cx.beginPath(); cx.arc(px + sz * .55, py + sz * .19, sz * .16, 0, Math.PI * 2); cx.stroke();
+        cx.beginPath(); cx.moveTo(px + sz * .72, py - sz * .36); cx.lineTo(px + sz * .72, py - sz * .36 - sz * .65); cx.stroke();
+        cx.beginPath(); cx.arc(px + sz * .72, py - sz * 1.0, sz * .22, -Math.PI * .75, Math.PI * .18); cx.stroke();
+      } else {
+        cx.beginPath(); cx.moveTo(px - sz * .82, py + sz * .15); cx.lineTo(px - sz * .90, py + sz * .52); cx.lineTo(px + sz * .90, py + sz * .52); cx.lineTo(px + sz * .82, py + sz * .15); cx.closePath(); cx.stroke();
+        cx.strokeRect(px - sz * .35, py - sz * .45, sz * .7, sz * .6);
+        cx.beginPath(); cx.moveTo(px, py - sz * .45); cx.lineTo(px, py - sz * .90); cx.stroke();
+        cx.beginPath(); cx.arc(px, py - sz * .90, sz * .22, -Math.PI * .75, Math.PI * .18); cx.stroke();
+      }
+      // Label box — elevated GCS gets extra height for elev badge
+      const nm = g.name, sub = isA ? '[ ACTIVE CONTROL ]' : g.abbr + ' · Standby';
+      const elev = g.elevated === true;
+      const elevTxt = '▲ elevated position · extended range';
+      cx.font = 'bold ' + sr(13) + 'px IBM Plex Mono';
+      const wn = cx.measureText(nm).width;
+      cx.font = sr(11) + 'px IBM Plex Mono';
+      const ws = cx.measureText(sub).width;
+      cx.font = sr(9) + 'px IBM Plex Mono';
+      const we = elev ? cx.measureText(elevTxt).width : 0;
+      const bh = elev ? sr(50) : sr(38);
+      const bw = Math.max(wn, ws, we) + sr(20);
+      const bx2 = px - bw / 2, by2 = py + sz + sr(5);
+      cx.fillStyle = 'rgba(255,255,255,0.96)'; cx.beginPath(); cx.roundRect(bx2, by2, bw, bh, 5); cx.fill();
+      cx.strokeStyle = isA ? c : c + '55'; cx.lineWidth = isA ? 2 : 1; cx.stroke();
+      cx.textAlign = 'center';
+      cx.font = 'bold ' + sr(13) + 'px IBM Plex Mono'; cx.fillStyle = c; cx.fillText(nm, px, by2 + sr(15));
+      cx.font = (isA ? 'bold ' : '') + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = isA ? '#0a7030' : '#5878a0';
+      cx.fillText(sub, px, by2 + sr(28));
+      if (elev) {
+        cx.font = 'bold ' + sr(9) + 'px IBM Plex Mono'; cx.fillStyle = '#7a5010';
+        cx.fillText(elevTxt, px, by2 + sr(43));
+      }
+    }
+
+    function drawDatalink() {
+      if (!MSN.active || MSN.phase === 'IDLE') return;
+      const g = GCS[MSN.active];
+      const gx = sx(g.bx), gy = sy(g.by), ux = sx(uav.bx), uy = sy(uav.by);
+      const s1 = calcSig(MSN.active);
+      const col = s1 >= 0.72 ? '#0a8840' : s1 >= 0.46 ? '#1a8020' : s1 >= 0.22 ? '#9a7010' : s1 > 0 ? '#9a4010' : '#981818';
+      cx.strokeStyle = col + 'cc'; cx.lineWidth = 2.2; cx.setLineDash([6, s1 >= 0.55 ? 4 : s1 >= 0.30 ? 10 : 22]);
+      cx.beginPath(); cx.moveTo(gx, gy); cx.lineTo(ux, uy); cx.stroke(); cx.setLineDash([]);
+      if (MSN.targetGCS) {
+        const tg = GCS[MSN.targetGCS], s2 = calcSig(MSN.targetGCS);
+        if (s2 > 0) {
+          const tgx = sx(tg.bx), tgy = sy(tg.by);
+          cx.strokeStyle = tg.col + '60'; cx.lineWidth = 1.2; cx.setLineDash([3, 10]);
+          cx.beginPath(); cx.moveTo(tgx, tgy); cx.lineTo(ux, uy); cx.stroke(); cx.setLineDash([]);
+        }
+      }
+    }
+
+    function drawUAV() {
+      if (uav.state === 'IDLE') return;
+      const ux = sx(uav.bx), uy = sy(uav.by);
+      // Trail
+      for (let i = 0; i < uav.trail.length; i++) {
+        const tp = uav.trail[i], a = (i / uav.trail.length) * 0.5;
+        cx.fillStyle = `rgba(20,80,200,${a})`;
+        cx.beginPath(); cx.arc(sx(tp.bx), sy(tp.by), sr(2), 0, Math.PI * 2); cx.fill();
+      }
+      // Loiter ring
+      if (uav.state === 'LOITER' && uav._ltCx != null) {
+        const rp = sr(22);
+        cx.beginPath(); cx.arc(sx(uav._ltCx), sy(uav._ltCy), rp, 0, Math.PI * 2);
+        cx.strokeStyle = 'rgba(20,80,200,0.22)'; cx.lineWidth = 1.5; cx.setLineDash([4, 7]); cx.stroke(); cx.setLineDash([]);
+      }
+
+      cx.save(); cx.translate(ux, uy); cx.rotate(uav.hdg);
+      const s = sr(14);
+      cx.fillStyle = '#0a1e58'; cx.strokeStyle = 'white'; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.moveTo(s, 0); cx.lineTo(-s * .3, s * .2); cx.lineTo(-s * .5, 0); cx.lineTo(-s * .3, -s * .2); cx.closePath(); cx.fill(); cx.stroke();
+      // Wings
+      cx.beginPath(); cx.moveTo(-s * .1, -s * 1.1); cx.lineTo(s * .2, -s * .1); cx.lineTo(s * .2, s * .1); cx.lineTo(-s * .1, s * 1.1); cx.closePath(); cx.fill(); cx.stroke();
+      // Tail
+      cx.beginPath(); cx.moveTo(-s * .45, -s * .55); cx.lineTo(-s * .2, -s * .1); cx.lineTo(-s * .2, s * .1); cx.lineTo(-s * .45, s * .55); cx.closePath(); cx.fill(); cx.stroke();
+      cx.restore();
+      // Signal bars
+      if (MSN.active) {
+        const s1 = calcSig(MSN.active);
+        for (let i = 0; i < 4; i++) {
+          const bh = sr(4 + i * 3), filled = s1 > i * 0.22;
+          cx.fillStyle = filled ? (s1 > 0.5 ? '#0a8840' : '#9a7010') : '#c8d8e8';
+          cx.fillRect(ux + sr(18) + i * sr(7), uy - sr(5) - bh + sr(5), sr(5), bh);
+        }
+      }
+
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono';
+      const tag = 'UAV ';
+      const tw = cx.measureText(tag).width + sr(4);
+      cx.fillStyle = 'rgba(255,255,255,0.94)'; cx.beginPath(); cx.roundRect(ux + sr(14), uy + sr(4), tw, sr(15), 3); cx.fill();
+      cx.strokeStyle = '#90a8c8'; cx.lineWidth = 0.8; cx.stroke();
+      cx.fillStyle = '#0a1e50'; cx.textAlign = 'left'; cx.fillText(tag, ux + sr(16), uy + sr(14));
+      if (!isDragging) {
+        const d = dist(uav.bx, uav.by, screenToBx(lastMX), screenToBy(lastMY));
+        if (d < 25) {
+          cx.beginPath(); cx.arc(ux, uy, sr(18), 0, Math.PI * 2);
+          cx.strokeStyle = 'rgba(20,80,200,0.35)'; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.stroke(); cx.setLineDash([]);
+        }
+      }
+    }
+
+    function drawLegend() {
+      const lx = sx(14), ly = C.height - sr(125);
+      cx.fillStyle = 'rgba(255,255,255,0.93)'; cx.beginPath(); cx.roundRect(lx, ly, sr(260), sr(100), 7); cx.fill();
+      cx.strokeStyle = '#c0d0e0'; cx.lineWidth = 1; cx.stroke();
+      cx.font = 'bold ' + sr(10) + 'px IBM Plex Mono'; cx.fillStyle = '#0a2040'; cx.textAlign = 'left';
+      cx.fillText('LEGEND', lx + sr(10), ly + sr(15));
+      const items = missionType === 'land' ? [
+        { c: '#2266cc', d: [8, 6], lw: 2, t: 'Primary GCS — 60 NM Coverage' },
+        { c: '#c06010', d: [8, 6], lw: 2, t: 'Mobile GCS Alpha — 80 NM (Elevated)' },
+        { c: '#8820aa', d: [8, 6], lw: 2, t: 'Mobile GCS Bravo — 60 NM Coverage' },
+        { c: '#0a9050', d: [4, 10], lw: 1.5, t: 'Handover Zone' },
+      ] : [
+        { c: '#2266cc', d: [8, 6], lw: 2, t: 'Primary GCS Coverage' },
+        { c: '#0880a0', d: [8, 6], lw: 2, t: 'Maritime GCS Coverage' },
+        { c: '#0a9050', d: [4, 10], lw: 1.5, t: 'Handover Zone' },
+      ];
+      items.forEach((it, i) => {
+        const iy = ly + sr(28 + i * 16);
+        cx.strokeStyle = it.c; cx.lineWidth = it.lw; cx.setLineDash(it.d);
+        cx.beginPath(); cx.moveTo(lx + sr(10), iy); cx.lineTo(lx + sr(38), iy); cx.stroke(); cx.setLineDash([]);
+        cx.font = sr(10) + 'px IBM Plex Mono'; cx.fillStyle = '#1a3860'; cx.fillText(it.t, lx + sr(44), iy + sr(3.5));
+      });
+    }
+
+    function drawCompass() {
+      const cpx = sx(BW - 36), cpy = sy(58), r = sr(16);
+      cx.fillStyle = 'rgba(255,255,255,0.72)'; cx.beginPath(); cx.arc(cpx, cpy, r + sr(4), 0, Math.PI * 2); cx.fill();
+      cx.strokeStyle = 'rgba(160,180,200,0.60)'; cx.lineWidth = 0.6; cx.stroke();
+      [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], ['W', -Math.PI / 2]].forEach(([l, a]) => {
+        cx.font = (l === 'N' ? 'bold ' : '') + sr(9) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+        cx.fillStyle = l === 'N' ? '#cc2020' : '#5a7a9a';
+        cx.fillText(l, cpx + r * Math.sin(a), cpy - r * Math.cos(a) + sr(3));
+      });
+      cx.strokeStyle = 'rgba(140,160,190,0.55)'; cx.lineWidth = 0.7;
+      cx.beginPath(); cx.moveTo(cpx, cpy - r * .55); cx.lineTo(cpx, cpy + r * .55); cx.stroke();
+      cx.beginPath(); cx.moveTo(cpx - r * .55, cpy); cx.lineTo(cpx + r * .55, cpy); cx.stroke();
+    }
+
+    function drawScaleBar() {
+      const barPx = sr(125), bx = C.width - sr(158), by = C.height - sr(22);
+      cx.fillStyle = 'rgba(255,255,255,0.90)'; cx.beginPath(); cx.roundRect(bx - sr(8), by - sr(17), barPx + sr(16), sr(23), 4); cx.fill();
+      cx.strokeStyle = '#1a4878'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(bx, by); cx.lineTo(bx + barPx, by); cx.stroke();
+      cx.beginPath(); cx.moveTo(bx, by - sr(5)); cx.lineTo(bx, by + sr(3)); cx.stroke();
+      cx.beginPath(); cx.moveTo(bx + barPx, by - sr(5)); cx.lineTo(bx + barPx, by + sr(3)); cx.stroke();
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.fillStyle = '#0a2848'; cx.textAlign = 'center';
+      cx.fillText('50 NM', bx + barPx / 2, by - sr(5));
+    }
+
+    function drawHovZones() {
+      // maritime: draw shore approach hint when ship has control and hasn't reached shore yet
+      if (missionType === 'maritime' && MSN.active === 'margcs' && ship.mode !== 'at_shore' && ship.mode !== 'ops_area' && ship.mode !== 'ops_transit') {
+        const hx = sx(570), hy = sy(365);
+        const pulse = (Date.now() % 2400) / 2400;
+        cx.beginPath(); cx.arc(hx, hy, sr(20) + pulse * sr(12), 0, Math.PI * 2);
+        cx.strokeStyle = `rgba(8,128,160,${0.45 * (1 - pulse)})`; cx.lineWidth = 2; cx.setLineDash([4, 6]); cx.stroke(); cx.setLineDash([]);
+        cx.beginPath(); cx.arc(hx, hy, sr(20), 0, Math.PI * 2);
+        cx.fillStyle = 'rgba(8,128,160,0.08)'; cx.fill();
+        cx.strokeStyle = 'rgba(8,128,160,0.50)'; cx.lineWidth = 1.5; cx.setLineDash([4, 5]); cx.stroke(); cx.setLineDash([]);
+        cx.font = 'bold ' + sr(10) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(255,255,255,0.92)';
+        const ht = 'SHORE APPROACH TARGET';
+        const htw = cx.measureText(ht).width + sr(12);
+        cx.beginPath(); cx.roundRect(hx - htw / 2, hy - sr(35), htw, sr(16), 3); cx.fill();
+        cx.strokeStyle = 'rgba(8,128,160,0.45)'; cx.lineWidth = 1; cx.stroke();
+        cx.fillStyle = '#0a6080'; cx.fillText(ht, hx, hy - sr(23));
+        cx.font = sr(9) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(8,100,140,0.75)';
+        cx.fillText('command ship here for LOS overlap', hx, hy - sr(12));
+      }
+
+      if (!MSN.active || !MSN.targetGCS) return;
+      const zone = getHovZone(MSN.active, MSN.targetGCS);
+      if (!zone) return;
+      const px = sx(zone.bx), py = sy(zone.by), r = sr(30);
+      const inZone = (MSN.phase === 'IN_HOV_ZONE' || MSN.phase === 'LOITERING');
+      const flash = inZone && Math.floor(Date.now() / 500) % 2 === 0;
+
+      cx.beginPath(); cx.arc(px, py, r, 0, Math.PI * 2);
+      cx.fillStyle = flash ? 'rgba(10,160,80,0.18)' : 'rgba(10,120,60,0.10)'; cx.fill();
+      cx.strokeStyle = flash ? 'rgba(10,160,80,0.90)' : 'rgba(10,120,60,0.55)';
+      cx.lineWidth = 2; cx.setLineDash([5, 5]); cx.stroke(); cx.setLineDash([]);
+
+      cx.strokeStyle = 'rgba(10,120,60,0.45)'; cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(px - sr(14), py); cx.lineTo(px + sr(14), py); cx.stroke();
+      cx.beginPath(); cx.moveTo(px, py - sr(14)); cx.lineTo(px, py + sr(14)); cx.stroke();
+
+      cx.font = 'bold ' + sr(11) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+      cx.fillStyle = 'rgba(255,255,255,0.92)';
+      const lbl = 'HANDOVER ZONE';
+      const tw = cx.measureText(lbl).width + sr(14);
+      cx.beginPath(); cx.roundRect(px - tw / 2, py - r - sr(20), tw, sr(17), 3); cx.fill();
+      cx.strokeStyle = 'rgba(10,120,60,0.50)'; cx.lineWidth = 1; cx.stroke();
+      cx.fillStyle = flash ? '#0a8040' : '#0a6030';
+      cx.fillText(lbl, px, py - r - sr(7));
+    }
+
+    function drawDragGhost() {
+      if (!isDragging || dragDestBx === null) return;
+      const ux = sx(uav.bx), uy = sy(uav.by);
+      const dx = sx(dragDestBx), dy = sy(dragDestBy);
+      cx.strokeStyle = 'rgba(30,100,220,0.50)'; cx.lineWidth = 1.8; cx.setLineDash([6, 8]);
+      cx.beginPath(); cx.moveTo(ux, uy); cx.lineTo(dx, dy); cx.stroke(); cx.setLineDash([]);
+      const r = sr(10);
+      cx.beginPath(); cx.arc(dx, dy, r, 0, Math.PI * 2);
+      cx.fillStyle = 'rgba(30,100,220,0.15)'; cx.fill();
+      cx.strokeStyle = 'rgba(30,100,220,0.60)'; cx.lineWidth = 1.5; cx.stroke();
+      cx.font = 'bold ' + sr(10) + 'px IBM Plex Mono'; cx.fillStyle = 'rgba(10,40,140,0.80)';
+      cx.textAlign = 'center'; cx.fillText('Nav Destination', dx, dy - r - sr(5));
+    }
+
+    function drawLinkFailOverlay() {
+      if (!LF.active) return;
+      const flash = Math.floor(Date.now() / 400) % 2 === 0;
+
+      // red vignette edges so map stays readable
+      const grad = cx.createRadialGradient(C.width / 2, C.height / 2, C.height * 0.3, C.width / 2, C.height / 2, C.height * 0.8);
+      grad.addColorStop(0, 'rgba(160,20,20,0)');
+      grad.addColorStop(1, 'rgba(160,20,20,0.18)');
+      cx.fillStyle = grad; cx.fillRect(0, 0, C.width, C.height);
+
+      // centered box — wider to fit text
+      const cx_ = C.width / 2, cy_ = C.height / 2;
+      const bw = sr(380), bh = sr(86);
+      cx.fillStyle = 'rgba(20,0,0,0.85)';
+      cx.beginPath(); cx.roundRect(cx_ - bw / 2, cy_ - bh / 2, bw, bh, 8); cx.fill();
+      cx.strokeStyle = flash ? '#cc2020' : '#881010'; cx.lineWidth = 2; cx.stroke();
+
+      cx.font = 'bold ' + sr(17) + 'px IBM Plex Mono'; cx.textAlign = 'center';
+      cx.fillStyle = flash ? '#ff4040' : '#cc2020';
+      cx.fillText('!! LINK FAILURE !!', cx_, cy_ - sr(20));
+
+      cx.font = sr(11) + 'px IBM Plex Mono'; cx.fillStyle = '#cc8888';
+      if (!LF.recovering) {
+        cx.fillText('All GCS signal lost — auto-recovery in ' + LF.countdown + 's', cx_, cy_ + sr(4));
+      } else {
+        cx.fillText('Auto-recovery active — routing to Primary GCS', cx_, cy_ + sr(4));
+      }
+      cx.font = sr(10) + 'px IBM Plex Mono'; cx.fillStyle = '#886666';
+      cx.fillText('Pilot control suspended', cx_, cy_ + sr(22));
+    }
+
+    function draw() {
+      cx.clearRect(0, 0, C.width, C.height);
+      drawBackground();
+      drawShipWake();
+      Object.keys(GCS).forEach(k => drawDome(k));
+      drawHovZones();
+      drawHandoverReady();
+      drawRoute();
+      drawDragGhost();
+      drawDatalink();
+      Object.keys(GCS).forEach(k => drawGCS(k));
+      drawUAV();
+      drawLinkFailOverlay();
+      drawCompass(); drawScaleBar();
+    }
+
+    function activeSignal() {
+      if (!MSN.active) return 0;
+      return calcSig(MSN.active);
+    }
+
+    function lockAllControls() {
+      ['b-init', 'b-req', 'b-rtb', 'b-cancel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.disabled = true; if (id !== 'b-cancel') el.className = 'btn'; }
+      }); C.style.cursor = 'not-allowed';
+    }
+
+    function restoreControls() {
+      C.style.cursor = 'default';
+      btnSet('b-rtb', true, 'b-warn');
+    }
+
+    function cmdCancelHandover() {
+      if (MSN.phase !== 'HOV_TRANSIT' && MSN.phase !== 'IN_HOV_ZONE') return;
+      // abort: clear dl interval, step panel, route wp
+      if (_dlInterval) { clearInterval(_dlInterval); _dlInterval = null; }
+      const hsp = document.getElementById('hovStepPanel'); if (hsp) hsp.innerHTML = '';
+      // remove the injected handover zone wp
+      if (MSN.hovZoneWPIdx >= 0) {
+        routeWPs.splice(MSN.hovZoneWPIdx, 1);
+        if (uav.routeIdx > MSN.hovZoneWPIdx) uav.routeIdx--;
+      }
+      MSN.hovZoneWPIdx = -1; MSN.targetGCS = null; MSN.hovRequested = false; MSN.hovStep = 0;
+      MSN.phase = 'LOITERING';
+      uav.state = 'LOITER';
+      if (!uav._ltCx) { uav._ltCx = uav.bx; uav._ltCy = uav.by; }
+      hideAlert();
+      _showCancelBtn(false);
+      opsLog('Handover cancelled — UAV orbiting current position', 'lw');
+      updateDynamicSection();
+    }
+    function _showCancelBtn(show) {
+      const el = document.getElementById('b-cancel');
+      if (el) el.style.display = show ? 'block' : 'none';
+    }
+    function cmdReacquire(key) {
+      // only valid during recovery flight — UAV en route to P-GCS
+      if (!LF.active || !LF.recovering) return;
+      if (calcSig(key) <= 0) return;
+      // stop UAV in place, clear recovery route
+      routeWPs.splice(0, routeWPs.length);
+      uav.routeIdx = 0;
+      uav.state = 'LOITER';
+      uav._ltCx = uav.bx; uav._ltCy = uav.by;
+      LF.active = false; LF.recovering = false;
+      LF.cooldownUntil = Date.now() + 3000;
+      MSN.active = key;
+      MSN.phase = 'LOITERING';
+      _clearLFReacqPanel();
+      restoreControls();
+      opsLog('Mobile GCS intercept — ' + GCS[key].name + ' assumed control', 'ls');
+      opsLog('UAV orbiting — link established via ' + GCS[key].abbr, 'li');
+    }
+    let _lfReacqLastState = '';
+    function _updateLFReacqPanel() {
+      const el = document.getElementById('lfReacqPanel');
+      if (!el) return;
+      if (!LF.active || !LF.recovering) {
+        if (el.innerHTML !== '') { el.innerHTML = ''; _lfReacqLastState = ''; }
+        return;
+      }
+      const mobiles = Object.keys(GCS).filter(k => k !== 'pgcs');
+      if (mobiles.length === 0) return;
+      // build state key — only rebuild DOM when in-range status changes
+      const stateKey = mobiles.map(k => k + ':' + (calcSig(k) > 0 ? 1 : 0)).join(',');
+      if (stateKey === _lfReacqLastState) return;
+      _lfReacqLastState = stateKey;
+      let btns = mobiles.map(k => {
+        const inRange = calcSig(k) > 0;
+        return `<button class="btn-reacq${inRange ? '' : ' btn-reacq-oor'}" onclick="cmdReacquire('${k}')" ${inRange ? '' : 'disabled'}>
+      ${inRange ? '⟳ Claim Control —' : '○ Out of Range —'} ${GCS[k].name}
+    </button>`;
+      }).join('');
+      el.innerHTML = `<div class="lf-reacq">
+    <div class="lf-reacq-hdr">⚠ Auto-Recovery in Progress</div>
+    <div class="lf-reacq-lbl">UAV routing back to Primary GCS.<br>If UAV enters a mobile station's range,<br>that pilot can intercept and claim control.</div>
+    ${btns}
+  </div>`;
+    }
+    function _clearLFReacqPanel() {
+      const el = document.getElementById('lfReacqPanel');
+      if (el) el.innerHTML = '';
+      _lfReacqLastState = '';
+    }
+    function updateLinkFailure() {
+      // recovery-clear runs FIRST — before any phase guard
+      if (LF.active && LF.recovering) {
+        // check if UAV passed into a mobile GCS range — offer intercept
+        _updateLFReacqPanel();
+        if (calcSig('pgcs') > 0.35) {
+          LF.active = false; LF.recovering = false;
+          LF.cooldownUntil = Date.now() + 3000;
+          MSN.active = 'pgcs';
+          MSN.phase = 'FLYING';
+          _clearLFReacqPanel();
+          restoreControls();
+          opsLog('Link re-established — Primary GCS control restored', 'ls');
+        }
+        return;
+      }
+
+      if (MSN.phase === 'IDLE' || !MSN.active) return;
+      // suppress during planned transits
+      if (MSN.phase === 'HOV_TRANSIT' || MSN.phase === 'IN_HOV_ZONE' || MSN.phase === 'RTB_TRANSIT') return;
+      // cooldown after recovery — prevent immediate re-trigger
+      if (LF.cooldownUntil && Date.now() < LF.cooldownUntil) return;
+
+      const sig = activeSignal();
+
+      if (sig <= 0 && !LF.active) {
+        LF.active = true;
+        LF.recovering = false;
+        LF.timerStart = Date.now();
+        LF.countdown = 5;
+        LF.savedPhase = MSN.phase;
+        MSN.hovRequested = false; MSN.hovStep = 0;
+        if (_dlInterval) { clearInterval(_dlInterval); _dlInterval = null; }
+        const hsp = document.getElementById('hovStepPanel'); if (hsp) hsp.innerHTML = '';
+        hideAlert();
+        lockAllControls();
+        uav._navDest = null;
+        isDragging = false; dragDestBx = null; dragDestBy = null;
+        opsLog('Link Failure — ' + GCS[MSN.active].abbr + ' signal lost', 'la');
+        opsLog('Pilot control suspended — auto-recovery in 5 seconds', 'lw');
+        return;
+      }
+
+      if (LF.active && !LF.recovering) {
+        const elapsed = (Date.now() - LF.timerStart) / 1000;
+        LF.countdown = Math.max(0, 5 - Math.floor(elapsed));
+        if (elapsed >= 5) {
+          LF.recovering = true;
+          _clearLFReacqPanel();
+          uav._ltCx = null; uav._ltCy = null; uav._navDest = null;
+          uav.state = 'FLY';
+          // route to P-GCS center, not edge
+          routeWPs.splice(uav.routeIdx, 0, { bx: GCS['pgcs'].bx, by: GCS['pgcs'].by });
+          opsLog('Auto-recovery active — routing to Primary GCS', 'lw');
+        }
+      }
+    }
+
+    let loopStarted = false;
+    function loop() { updateLinkFailure(); updateUAV(); updateShip(); updateConsole(); draw(); requestAnimationFrame(loop); }
+
+    let lastMX = 0, lastMY = 0;
+    let dragDestBx = null, dragDestBy = null;
+
+    C.addEventListener('mousemove', e => {
+      lastMX = e.offsetX; lastMY = e.offsetY;
+      if (LF.active) { C.style.cursor = 'not-allowed'; return; }
+      if (isDragging) {
+        dragDestBx = screenToBx(e.offsetX);
+        dragDestBy = screenToBy(e.offsetY);
+      } else {
+        const d = dist(uav.bx, uav.by, screenToBx(e.offsetX), screenToBy(e.offsetY));
+        C.style.cursor = d < 25 && uav.state !== 'IDLE' ? 'grab' : 'default';
+      }
+    });
+
+    C.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      if (LF.active) return;
+      const bx = screenToBx(e.offsetX), by = screenToBy(e.offsetY);
+      if (dist(bx, by, uav.bx, uav.by) < 25 && uav.state !== 'IDLE') {
+        isDragging = true; dragDestBx = uav.bx; dragDestBy = uav.by;
+        C.style.cursor = 'grabbing';
+      }
+    });
+
+    C.addEventListener('mouseup', e => {
+      if (isDragging) {
+        isDragging = false; C.style.cursor = 'default';
+        if (dragDestBx !== null && MSN.phase !== 'IDLE' && MSN.phase !== 'LINK_FAIL') {
+          // fly directly to dest — no route modification
+          uav._navDest = { bx: dragDestBx, by: dragDestBy };
+          uav._ltCx = null; uav._ltCy = null;
+          uav.state = 'NAV';
+          opsLog('Direct navigation → (' + Math.round(dragDestBx) + ',' + Math.round(dragDestBy) + ')', 'li');
+        }
+        dragDestBx = null; dragDestBy = null;
+      }
+    });
+    C.addEventListener('contextmenu', e => e.preventDefault());
+
+    function startMission(type) {
+      missionType = type;
+      GCS = buildGCS(type);
+      if (type === 'maritime') initShip();
+      // Reset state
+      if (_dlInterval) { clearInterval(_dlInterval); _dlInterval = null; }
+      MSN.phase = 'IDLE'; MSN.active = null; MSN.targetGCS = null; MSN.hovRequested = false; MSN.hovStep = 0;
+      LF.active = false; LF.recovering = false; LF.timerStart = null; LF.countdown = 5; LF.cooldownUntil = 0;
+      uav.bx = GCS['pgcs'].bx; uav.by = GCS['pgcs'].by;
+      uav.state = 'IDLE'; uav.trail = []; uav._ltCx = null; uav._ltCy = null; uav.alt = 0;
+      routeWPs = [];
+      document.getElementById('opsLog').innerHTML = '';
+      const hsp = document.getElementById('hovStepPanel'); if (hsp) hsp.innerHTML = '';
+      btnSet('b-init', true, 'b-init'); btnSet('b-req', false, '');
+      hideAlert();
+      if (type === 'land') {
+        document.getElementById('hdrTitle').textContent = 'UAV DATALINK · LAND';
+        document.getElementById('hdrSub').textContent = 'Multi-Node Relay · ' + Object.keys(GCS).length + ' GCS Active';
+        document.getElementById('conSub').textContent = 'Land Operations · Multi-Hop Relay · Manual Handover';
+      } else {
+        document.getElementById('hdrTitle').textContent = 'UAV DATALINK · MARITIME';
+        document.getElementById('hdrSub').textContent = 'Ship Relay · BVLOS Maritime';
+        document.getElementById('conSub').textContent = 'Maritime Operations · Ship Ground Station';
+      }
+      updateDynamicSection();
+      document.getElementById('setupScreen').style.display = 'none';
+      document.getElementById('missionWrap').className = 'active';
+      resize();
+      opsLog('System initialized — ' + (type === 'land' ? 'Land Operations' : 'Maritime Operations'), 'ls');
+      opsLog('All GCS nodes online', 'li');
+      opsLog('Set navigation destination then start mission', 'li');
+      if (type === 'maritime') opsLog('Ship GCS: actively patrolling', 'li');
+      if (!loopStarted) { loopStarted = true; requestAnimationFrame(loop); }
+    }
+
+    function goToSetup() {
+      document.getElementById('setupScreen').style.display = '';
+      document.getElementById('missionWrap').className = '';
+    }
+  </script>
+</body>
+
+</html>
